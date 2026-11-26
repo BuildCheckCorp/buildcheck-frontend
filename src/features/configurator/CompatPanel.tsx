@@ -25,10 +25,13 @@ interface Props {
   onSelect: (key: string | null) => void;
   /** Read-only pages have nothing to highlight on click. */
   interactive?: boolean;
+  /** The build has parts but there is no result yet (first check running or failed). */
+  hasItems?: boolean;
 }
 
 /** Overall status banner + the list of issues. Clicking an issue highlights its parts. */
-export function CompatPanel({ compat, loading, selectedKey, onSelect, interactive = true }: Props) {
+export function CompatPanel({ compat, loading, selectedKey, onSelect, interactive = true, hasItems = false }: Props) {
+  const idleTitle = !hasItems ? "Сборка пока пуста" : loading ? "Проверяем совместимость" : "Проверка не выполнена";
   const tone = !compat ? "idle" : !compat.compatible ? "err" : compat.warnings_count > 0 ? "warn" : "ok";
   const icon = tone === "ok" ? "check" : tone === "err" ? "error" : tone === "warn" ? "alert" : "info";
   // Errors first, then warnings; the backend order is kept inside each group.
@@ -48,8 +51,8 @@ export function CompatPanel({ compat, loading, selectedKey, onSelect, interactiv
       >
         <Icon name={icon} size={20} />
         <div className="grow">
-          <div className="compat-title">{compat ? compatSummary(compat) : "Сборка пока пуста"}</div>
-          {!compat ? <div className="compat-sub">Выберите детали, и мы сразу проверим, подходят ли они друг к другу.</div> : null}
+          <div className="compat-title">{compat ? compatSummary(compat) : idleTitle}</div>
+          {!compat && !hasItems ? <div className="compat-sub">Выберите детали, и мы сразу проверим, подходят ли они друг к другу.</div> : null}
         </div>
         {loading ? <Spinner label="Проверяем совместимость" /> : null}
       </div>

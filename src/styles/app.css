@@ -865,7 +865,8 @@ textarea {
 .tip-body {
   position: absolute;
   z-index: 30;
-  bottom: calc(100% + 6px);
+  /* Below the anchor: above it the sticky header would cover the text. */
+  top: calc(100% + 6px);
   left: 50%;
   transform: translateX(-50%);
   width: max-content;

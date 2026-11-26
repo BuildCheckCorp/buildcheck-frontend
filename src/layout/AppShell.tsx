@@ -46,6 +46,9 @@ function UserMenu() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const desktop = window.buildcheckDesktop;
+  const location = useLocation();
+  // Keep the "return to" target when switching between the login and register pages.
+  const authState: unknown = location.pathname === "/login" || location.pathname === "/register" ? location.state : undefined;
 
   useEffect(() => {
     if (!open) return;
@@ -75,10 +78,10 @@ function UserMenu() {
             Настройки подключения
           </button>
         ) : null}
-        <Link to="/login" className="btn" data-testid="nav-login">
+        <Link to="/login" state={authState} className="btn" data-testid="nav-login">
           Войти
         </Link>
-        <Link to="/register" className="btn btn-primary" data-testid="nav-register">
+        <Link to="/register" state={authState} className="btn btn-primary" data-testid="nav-register">
           Регистрация
         </Link>
       </div>
@@ -145,14 +148,18 @@ function UserMenu() {
 function Header() {
   const { user } = useAuth();
   const draft = useDraft();
-  const navClass = ({ isActive }: { isActive: boolean }) => `nav-link${isActive ? " nav-link-active" : ""}`;
+  const { pathname } = useLocation();
+  const linkClass = (active: boolean) => `nav-link${active ? " nav-link-active" : ""}`;
+  const navClass = ({ isActive }: { isActive: boolean }) => linkClass(isActive);
+  // /builds/:id is the configurator editing a saved build, not the builds list.
+  const editingBuild = /^\/builds\/[^/]+/.test(pathname);
   const partsCount = draft.items.length;
   return (
     <header className="header">
       <div className="header-inner">
         <Logo />
         <nav className="nav" aria-label="Основная навигация">
-          <NavLink to="/" end className={navClass} data-testid="nav-configurator">
+          <NavLink to="/" end className={({ isActive }) => linkClass(isActive || editingBuild)} data-testid="nav-configurator">
             Конфигуратор
             {partsCount > 0 ? (
               <span className="nav-count" aria-label={`деталей в сборке: ${partsCount}`}>
@@ -163,7 +170,7 @@ function Header() {
           <NavLink to="/catalog" className={navClass} data-testid="nav-catalog">
             Каталог
           </NavLink>
-          <NavLink to="/builds" className={navClass} data-testid="nav-builds">
+          <NavLink to="/builds" end className={navClass} data-testid="nav-builds">
             Мои сборки
           </NavLink>
           {user?.role === "admin" ? (

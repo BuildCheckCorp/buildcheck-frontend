@@ -201,14 +201,16 @@ function Configurator() {
     [picker],
   );
 
+  const saveInFlight = useRef(false);
   const save = useCallback(async () => {
     const current = getDraft();
-    if (current.items.length === 0) return;
+    if (current.items.length === 0 || saveInFlight.current) return;
     if (!user) {
       showToast("Войдите, чтобы сохранить сборку. Конфигурация никуда не денется.", "info");
       navigate("/login", { state: { from: `${location.pathname}?save=1` } });
       return;
     }
+    saveInFlight.current = true;
     setSaving(true);
     try {
       const name = current.name.trim() || DEFAULT_BUILD_NAME;
@@ -232,6 +234,7 @@ function Configurator() {
     } catch (error) {
       showToast(errorMessage(error), "error");
     } finally {
+      saveInFlight.current = false;
       setSaving(false);
     }
   }, [user, navigate, location.pathname, queryClient]);
@@ -410,6 +413,7 @@ function Configurator() {
           <CompatPanel
             compat={result?.compat ?? null}
             loading={evaluation.loading && !empty}
+            hasItems={!empty}
             selectedKey={selectedIssue}
             onSelect={setSelectedIssue}
           />
