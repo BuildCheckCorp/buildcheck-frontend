@@ -70,6 +70,15 @@ export function formatRelativeDate(iso: string | null | undefined, now: Date = n
   return dateFormat.format(date);
 }
 
+const timeFormat = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" });
+
+/** Like formatRelativeDate, but with the time for recent dates: «сегодня в 02:23», «вчера в 14:05». */
+export function formatRelativeDateTime(iso: string | null | undefined, now: Date = new Date()): string {
+  const relative = formatRelativeDate(iso, now);
+  if (relative !== "сегодня" && relative !== "вчера") return relative;
+  return `${relative} в${NBSP}${timeFormat.format(new Date(iso as string))}`;
+}
+
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
   const date = new Date(iso);

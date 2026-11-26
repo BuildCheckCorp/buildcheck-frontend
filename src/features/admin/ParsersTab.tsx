@@ -131,7 +131,7 @@ function StoreCard({ info, onRun, busy }: { info: StoreStatus; onRun: () => void
             {last ? (
               <>
                 <RunBadge status={last.status} />{" "}
-                <span className="faint">{formatDateTime(last.finished_at ?? last.started_at ?? last.created_at)}</span>
+                <span className="faint nowrap">{formatDateTime(last.finished_at ?? last.started_at ?? last.created_at)}</span>
               </>
             ) : (
               "запусков не было"

@@ -268,7 +268,10 @@ function TextParam({ id, label, initial, numeric, disabled, parse, onCommit }: T
   }, [initial]);
 
   function commit() {
-    if (text.trim() === initial.trim()) return;
+    if (text.trim() === initial.trim()) {
+      setInvalid(false);
+      return;
+    }
     const value = parse(text);
     if (value === undefined) {
       setInvalid(true);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { countOf, formatDuration, formatMoney, formatRelativeDate, plural, WORDS } from "./format";
+import { countOf, formatDuration, formatMoney, formatRelativeDate, formatRelativeDateTime, plural, WORDS } from "./format";
 import { allSpecs, formatFacetValue, formatSpec, formatSpecValue, keySpecs, specLabel } from "./specs";
 
 /** Intl uses non-breaking spaces; compare with regular ones for readability. */
@@ -63,6 +63,13 @@ describe("formatRelativeDate", () => {
     expect(formatRelativeDate(new Date(2026, 8, 5, 12).toISOString(), now)).toBe("05.09.2026");
     expect(formatRelativeDate(null, now)).toBe("—");
     expect(formatRelativeDate("not a date", now)).toBe("—");
+  });
+
+  it("adds the time for today and yesterday only", () => {
+    expect(plain(formatRelativeDateTime(new Date(2026, 10, 27, 2, 23).toISOString(), now))).toBe("сегодня в 02:23");
+    expect(plain(formatRelativeDateTime(new Date(2026, 10, 26, 14, 5).toISOString(), now))).toBe("вчера в 14:05");
+    expect(plain(formatRelativeDateTime(daysAgo(3), now))).toBe("3 дня назад");
+    expect(formatRelativeDateTime(null, now)).toBe("—");
   });
 
   it("treats a slightly future timestamp as today", () => {

@@ -247,6 +247,10 @@
   border-bottom: 1px solid var(--line-soft);
 }
 
+.cat-offers tbody tr:last-child th {
+  border-bottom: 0;
+}
+
 .cat-offers th .badge {
   margin-left: 8px;
 }

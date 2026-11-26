@@ -1,6 +1,6 @@
 import type { Category, OfferOut, Store } from "../api/types";
 import { STORE_LABEL, STORES } from "../lib/catalog";
-import { formatDateTime, formatMoney, formatRelativeDate } from "../lib/format";
+import { formatDateTime, formatMoney, formatRelativeDate, formatRelativeDateTime } from "../lib/format";
 import { keySpecs, type SpecEntry } from "../lib/specs";
 import { Icon } from "./Icon";
 
@@ -54,7 +54,8 @@ export function OfferCell({ offer, qty = 1, compact }: OfferCellProps) {
           <span className="offer-meta">
             {offer.is_demo ? <DemoBadge /> : null}
             <time dateTime={offer.updated_at} title={`Обновлено ${formatDateTime(offer.updated_at)}`}>
-              {formatRelativeDate(offer.updated_at)}
+              {/* Real prices show when exactly they were collected; for demo ones the time means nothing. */}
+              {offer.is_demo ? formatRelativeDate(offer.updated_at) : formatRelativeDateTime(offer.updated_at)}
             </time>
           </span>
           {offer.seller ? (

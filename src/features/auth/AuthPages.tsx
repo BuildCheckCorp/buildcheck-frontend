@@ -261,7 +261,9 @@ export function ProfilePage() {
       await api.deleteAccount({ password });
       dropSession();
       showToast("Аккаунт и все его данные удалены", "ok");
-      navigate("/", { replace: true });
+      // After the route guard has reacted to the lost session: land on the
+      // configurator, not on the login form.
+      setTimeout(() => navigate("/", { replace: true }), 0);
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);

@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import { errorMessage, publicOrigin } from "../../api/client";
+import { ApiError, errorMessage, publicOrigin } from "../../api/client";
 import { api } from "../../api/endpoints";
 import type { Category, ComponentOut, PriceLine } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
@@ -93,7 +93,11 @@ export function BuildEditorPage() {
     return (
       <div className="page">
         <div className="panel">
-          <ErrorState title="Не удалось открыть сборку" error={query.error} onRetry={() => void query.refetch()}>
+          <ErrorState
+            title="Не удалось открыть сборку"
+            error={query.error}
+            onRetry={query.error instanceof ApiError && query.error.status === 404 ? undefined : () => void query.refetch()}
+          >
             <Link to="/builds" className="btn">
               К моим сборкам
             </Link>

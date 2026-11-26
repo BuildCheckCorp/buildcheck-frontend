@@ -45,7 +45,8 @@ sibling repository. Never edit it by hand: regenerate it when the backend contra
 - on `401` the client calls `POST /api/auth/refresh` once (single-flight: concurrent 401s
   share one refresh, because refresh tokens rotate), retries the request, and logs the user
   out if the refresh token is rejected;
-- every error becomes an `ApiError` whose message is the backend's Russian `detail`.
+- every error becomes an `ApiError` whose message is the backend's Russian `detail`;
+  the parsed error body is kept in `ApiError.body` (e.g. `missing_component_ids`).
 
 ## Routing
 
@@ -90,6 +91,11 @@ Notes on behaviour:
 - The configurator calls `POST /api/configurator/evaluate` after every change (150 ms
   debounce, stale requests are aborted, the previous result stays visible while loading).
 - The picker is backed by `POST /api/recommendations`; incompatible parts stay selectable.
+  «Заменить» on one `ram`/`storage` line sends `replace_component_id`, so the candidate is
+  checked in place of that line; «Выбрать» / «Добавить ещё» do not send it (the backend then
+  adds the candidate to the existing lines of these categories).
+- When the backend answers "components not found" (`missing_component_ids`), those parts
+  are removed from the draft automatically, a toast explains it, and the build is checked again.
 - «Сохранить» for a guest leads to `/login` and back (`?save=1`), the draft is kept.
   After saving, a public link is created (`POST /api/builds/{id}/share`) and shown.
 - Quantity limits: `ram` up to 4, `storage` up to 6 per line; other categories hold one part.
