@@ -1003,6 +1003,11 @@ export interface components {
             only_compatible: boolean;
             /** Q */
             q?: string | null;
+            /**
+             * Replace Component Id
+             * @description Part of the build the candidate would replace. Without it the candidate replaces the whole category for single-part categories and is ADDED for memory and storage.
+             */
+            replace_component_id?: number | null;
         };
         /** RecommendationItem */
         RecommendationItem: {

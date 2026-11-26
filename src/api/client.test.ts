@@ -1,6 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, apiBase, buildUrl, errorMessage, getTokens, onSessionLost, publicOrigin, request, setTokens } from "./client";
+import {
+  ApiError,
+  apiBase,
+  buildUrl,
+  errorMessage,
+  getTokens,
+  missingComponentIds,
+  onSessionLost,
+  publicOrigin,
+  request,
+  setTokens,
+} from "./client";
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -133,6 +144,16 @@ describe("api client", () => {
     const error = await request("/admin/parsers/run", { method: "POST", body: {} }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);
     expect(errorMessage(error)).toBe("Обновление уже в очереди");
+  });
+
+  it("exposes extra fields of the error body, e.g. missing component ids", async () => {
+    fetchMock.mockResolvedValueOnce(json(422, { detail: "Детали не найдены: 7, 9", missing_component_ids: [7, 9] }));
+    const error = await request("/configurator/evaluate", { method: "POST", body: {} }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).body).toEqual({ detail: "Детали не найдены: 7, 9", missing_component_ids: [7, 9] });
+    expect(missingComponentIds(error)).toEqual([7, 9]);
+    expect(missingComponentIds(new ApiError("Не найдено", 404))).toEqual([]);
+    expect(missingComponentIds(new Error("x"))).toEqual([]);
   });
 
   it("falls back to a Russian message when the body has no detail", async () => {

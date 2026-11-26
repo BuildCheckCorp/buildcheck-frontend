@@ -8,6 +8,7 @@ import {
   hasUnsavedWork,
   parseDraft,
   removeItem,
+  removeItems,
   replaceItem,
   setName,
   setQty,
@@ -101,6 +102,12 @@ describe("draft: replace and remove", () => {
     const draft = setQty(setQty(build(ram(10), ram(11)), 10, 3), 11, 2);
     const next = replaceItem(draft, 10, ram(11));
     expect(next.items).toEqual([{ componentId: 11, category: "ram", qty: 4 }]);
+  });
+
+  it("removes several parts at once and ignores ids that are not in the draft", () => {
+    const draft = build(cpu(1), ram(10), ram(11), storage(20));
+    expect(removeItems(draft, [10, 20, 999]).items.map((i) => i.componentId)).toEqual([1, 11]);
+    expect(removeItems(draft, [999])).toBe(draft);
   });
 
   it("removes a part", () => {

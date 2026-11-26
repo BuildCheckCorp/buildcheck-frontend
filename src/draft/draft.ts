@@ -102,6 +102,15 @@ export function removeItem(draft: Draft, componentId: number): Draft {
   );
 }
 
+/** Remove several parts at once (e.g. components that no longer exist in the catalogue). */
+export function removeItems(draft: Draft, componentIds: readonly number[]): Draft {
+  if (!draft.items.some((i) => componentIds.includes(i.componentId))) return draft;
+  return withItems(
+    draft,
+    draft.items.filter((i) => !componentIds.includes(i.componentId)),
+  );
+}
+
 export function setQty(draft: Draft, componentId: number, qty: number): Draft {
   const item = draft.items.find((i) => i.componentId === componentId);
   if (!item) return draft;

@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { api } from "../../api/endpoints";
 import type { Category, ComponentOut, ItemIn, RecommendationItem } from "../../api/types";
-import { CATEGORY_LABEL, STORE_LABEL } from "../../lib/catalog";
+import { CATEGORY_LABEL, isMultiCategory, STORE_LABEL } from "../../lib/catalog";
 import { countOf, formatMoney, WORDS } from "../../lib/format";
 import { useDebounced } from "../../lib/hooks";
 import { keySpecs } from "../../lib/specs";
@@ -33,6 +33,10 @@ export function Picker({ category, items, currentIds, replaceId, onSelect, onClo
   const [onlyCompatible, setOnlyCompatible] = useState(false);
   const [inStockOnly, setInStockOnly] = useState(false);
   const q = useDebounced(search.trim(), 250);
+  // «Заменить» on one ram/storage line: the candidate replaces exactly that line.
+  // Without it the backend ADDS the candidate to the existing lines of these
+  // categories («Добавить ещё») and replaces the part of single-part categories.
+  const replaceLineId = replaceId !== undefined && isMultiCategory(category) ? replaceId : undefined;
 
   const facets = useQuery({
     queryKey: ["facets", category],
@@ -41,13 +45,14 @@ export function Picker({ category, items, currentIds, replaceId, onSelect, onClo
   });
 
   const query = useInfiniteQuery({
-    queryKey: ["recommendations", category, items, q, brands, onlyCompatible, inStockOnly],
+    queryKey: ["recommendations", category, items, replaceLineId, q, brands, onlyCompatible, inStockOnly],
     initialPageParam: 0,
     queryFn: ({ pageParam, signal }) =>
       api.recommendations(
         {
           category,
           items,
+          replace_component_id: replaceLineId,
           q: q || null,
           brands,
           only_compatible: onlyCompatible,

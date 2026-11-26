@@ -13,13 +13,26 @@ export class ApiError extends Error {
   readonly status: number;
   /** "network" = the server could not be reached at all. */
   readonly kind: "http" | "network";
+  /** Parsed JSON body of the error response: `detail` plus any extra fields the backend adds. */
+  readonly body: Readonly<Record<string, unknown>>;
 
-  constructor(message: string, status: number, kind: "http" | "network" = "http") {
+  constructor(message: string, status: number, kind: "http" | "network" = "http", body: Record<string, unknown> = {}) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.kind = kind;
+    this.body = body;
   }
+}
+
+/**
+ * Ids from the "components not found" error (`missing_component_ids` next to
+ * `detail`). Empty for any other error.
+ */
+export function missingComponentIds(error: unknown): number[] {
+  if (!(error instanceof ApiError)) return [];
+  const ids = error.body.missing_component_ids;
+  return Array.isArray(ids) ? ids.filter((id): id is number => Number.isInteger(id)) : [];
 }
 
 export function isNetworkError(error: unknown): boolean {
@@ -126,14 +139,16 @@ const STATUS_MESSAGES: Record<number, string> = {
 
 async function toApiError(response: Response): Promise<ApiError> {
   let message = STATUS_MESSAGES[response.status] ?? `Ошибка сервера (${response.status})`;
+  let body: Record<string, unknown> = {};
   try {
     const data: unknown = await response.json();
-    const detail = (data as { detail?: unknown } | null)?.detail;
+    if (data && typeof data === "object" && !Array.isArray(data)) body = data as Record<string, unknown>;
+    const detail = body.detail;
     if (typeof detail === "string" && detail.trim()) message = detail;
   } catch {
     /* not JSON: keep the default message */
   }
-  return new ApiError(message, response.status);
+  return new ApiError(message, response.status, "http", body);
 }
 
 async function send(path: string, options: RequestOptions, accessToken: string | null): Promise<Response> {

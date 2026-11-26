@@ -18,6 +18,7 @@ import {
   toItemsIn,
 } from "../../draft/draft";
 import { getDraft, rememberComponent, updateDraft, useDraft } from "../../draft/draftStore";
+import { dropMissingComponents } from "../../draft/dropMissing";
 import { formatMoney } from "../../lib/format";
 import { copyText, useDocumentTitle } from "../../lib/hooks";
 import { ConfirmDialog } from "../../ui/Dialog";
@@ -175,6 +176,12 @@ function Configurator() {
     knownIssues.current = current;
   }, [evaluation.data, evaluation.fresh, draft.items.length]);
 
+  // Parts that vanished from the catalogue are removed from the draft; the
+  // changed item list triggers a new check by itself.
+  useEffect(() => {
+    if (evaluation.error) dropMissingComponents(evaluation.error);
+  }, [evaluation.error]);
+
   const highlighted = useMemo(() => {
     const issue = result?.compat.issues.find((i) => issueKey(i) === selectedIssue);
     return new Set(issue?.component_ids ?? []);
@@ -232,7 +239,7 @@ function Configurator() {
       showToast("Сборка сохранена", "ok");
       if (location.pathname !== `/builds/${build.id}`) navigate(`/builds/${build.id}`, { replace: true });
     } catch (error) {
-      showToast(errorMessage(error), "error");
+      if (!dropMissingComponents(error)) showToast(errorMessage(error), "error");
     } finally {
       saveInFlight.current = false;
       setSaving(false);
