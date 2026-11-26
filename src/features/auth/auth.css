@@ -1,0 +1,66 @@
+.auth {
+  display: grid;
+  gap: 14px;
+  padding: 24px;
+}
+
+.auth-note {
+  font-size: 0.93rem;
+}
+
+.profile {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  margin-top: 16px;
+}
+
+.profile-danger {
+  border-color: color-mix(in srgb, var(--err) 35%, var(--line-soft));
+}
+
+.profile-dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.profile-dl > div {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 12px;
+}
+
+.profile-dl dt {
+  color: var(--ink-2);
+}
+
+.profile-dl dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.prose {
+  display: grid;
+  gap: 12px;
+  line-height: 1.6;
+  font-size: 1.07rem;
+}
+
+.prose h2 {
+  margin-top: 16px;
+}
+
+.prose ul {
+  margin: 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 4px;
+}
+
+.prose .placeholder {
+  background: var(--warn-soft);
+  color: var(--warn);
+  padding: 0 4px;
+  border-radius: 3px;
+}

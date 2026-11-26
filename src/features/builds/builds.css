@@ -1,0 +1,24 @@
+.builds {
+  overflow: hidden;
+}
+
+.builds .table td {
+  vertical-align: middle;
+}
+
+.builds-name {
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.shared-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.shared-head p {
+  margin-top: 4px;
+}

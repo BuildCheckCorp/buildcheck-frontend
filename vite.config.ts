@@ -2,12 +2,13 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 
-// `base: "./"` keeps asset URLs relative so the same build works both behind
-// nginx and when loaded by Electron from the local file system.
+// `base: "/"`: the app uses BrowserRouter with deep links such as /b/{token},
+// so asset URLs must be absolute. nginx serves dist at "/", and the Electron
+// client serves it at the root of its app://buildcheck/ origin.
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, ".", "VITE_");
   return {
-    base: "./",
+    base: "/",
     plugins: [react()],
     server: {
       port: 5173,
@@ -16,7 +17,10 @@ export default defineConfig(({ mode }) => {
       },
     },
     test: {
-      environment: "node",
+      environment: "jsdom",
+      setupFiles: ["./src/test/setup.ts"],
+      css: false,
+      restoreMocks: true,
     },
   };
 });

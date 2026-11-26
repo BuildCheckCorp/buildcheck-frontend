@@ -1,0 +1,161 @@
+.adm-stores {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.adm-store {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  justify-items: start;
+}
+
+.adm-store-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.adm-store-head h3 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.adm-dl {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+}
+
+.adm-dl > div {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+
+.adm-dl-wide > div {
+  grid-template-columns: 180px minmax(0, 1fr);
+}
+
+.adm-dl dt {
+  color: var(--ink-2);
+}
+
+.adm-dl dd {
+  margin: 0;
+  font-weight: 550;
+}
+
+.adm-select {
+  width: 170px;
+}
+
+.adm-runs td,
+.adm-rules td,
+.adm-rules th[scope="row"] {
+  vertical-align: middle;
+}
+
+.adm-err {
+  color: var(--err);
+}
+
+.adm-errors {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-errors li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--err);
+  background: var(--surface-2);
+  border-radius: 0 var(--r-1) var(--r-1) 0;
+}
+
+.adm-error-msg {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.adm-error-url {
+  overflow-wrap: anywhere;
+  font-size: 0.93rem;
+}
+
+.adm-rules th[scope="row"].adm-rule-name {
+  width: 34%;
+  padding: 10px 12px 10px 16px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: normal;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.adm-rules tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+.adm-rule-off .adm-rule-name {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+
+.adm-param {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.adm-param label,
+.adm-param legend {
+  padding: 0;
+  color: var(--ink-2);
+  font-size: 0.93rem;
+}
+
+.adm-param legend {
+  margin-bottom: 4px;
+}
+
+.adm-param .check {
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.adm-num {
+  width: 110px;
+}
+
+.adm-param-cats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px 12px;
+}
+
+.adm-sellers {
+  display: grid;
+  gap: 14px;
+  max-width: 760px;
+}
+
+.adm-sellers .table td {
+  vertical-align: middle;
+}
+
+.adm-sellers form .input {
+  max-width: 380px;
+}
