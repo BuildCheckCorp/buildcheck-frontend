@@ -32,18 +32,18 @@ describe("PriceTable", () => {
     expect(link.getAttribute("rel")).toContain("noopener");
   });
 
-  it("shows stock state, missing offers, demo marks and the quantity multiplier", () => {
+  it("shows stock state, missing offers and the quantity multiplier, without demo marks", () => {
     render(<PriceTable pricing={PRICING} />);
 
     expect(screen.getByTestId("price-cell-2-citilink")).toHaveTextContent("нет в наличии");
     expect(screen.getByTestId("price-cell-2-ozon")).toHaveTextContent("нет предложений");
 
     const ram = screen.getByTestId("price-cell-3-citilink");
-    expect(ram).toHaveTextContent("демо");
+    expect(ram).not.toHaveTextContent("демо");
     expect(plain(ram.textContent)).toContain("2 ×");
     expect(ram).toHaveTextContent("сегодня");
     expect(plain(screen.getByTestId("price-row-3").textContent)).toContain("19 980 ₽");
-    expect(screen.getByTestId("demo-note")).toBeInTheDocument();
+    expect(screen.queryByTestId("demo-note")).not.toBeInTheDocument();
   });
 
   it("shows per-store totals with missing positions and the minimum total", () => {

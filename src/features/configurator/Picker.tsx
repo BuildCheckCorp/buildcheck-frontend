@@ -9,7 +9,6 @@ import { useDebounced } from "../../lib/hooks";
 import { keySpecs } from "../../lib/specs";
 import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
-import { DemoBadge } from "../../ui/Offer";
 import { EmptyState, ErrorState, SkeletonRows, Spinner } from "../../ui/States";
 
 const PAGE_SIZE = 30;
@@ -206,7 +205,6 @@ export function Picker({ category, items, currentIds, replaceId, onSelect, onClo
 function PickerItem({ item, current, onSelect }: { item: RecommendationItem; current: boolean; onSelect: () => void }) {
   const { component, compatible, reasons } = item;
   const specs = keySpecs(component.category, component.specs);
-  const demo = component.is_demo || component.offers.some((o) => o.is_demo);
   return (
     <li>
       <button
@@ -243,7 +241,7 @@ function PickerItem({ item, current, onSelect }: { item: RecommendationItem; cur
             <>
               <strong>{formatMoney(component.min_price)}</strong>
               <span className="faint">
-                {component.min_price_store ? STORE_LABEL[component.min_price_store] : ""} {demo ? <DemoBadge /> : null}
+                {component.min_price_store ? STORE_LABEL[component.min_price_store] : ""}
               </span>
             </>
           ) : (

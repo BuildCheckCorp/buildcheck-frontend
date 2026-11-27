@@ -1,17 +1,9 @@
 import type { Category, OfferOut, Store } from "../api/types";
 import { STORE_LABEL, STORES } from "../lib/catalog";
-import { formatDateTime, formatMoney, formatRelativeDate, formatRelativeDateTime } from "../lib/format";
+import { formatDateTime, formatMoney, formatRelativeDateTime } from "../lib/format";
 import { keySpecs, type SpecEntry } from "../lib/specs";
 import { safeHttpUrl } from "../lib/url";
 import { Icon } from "./Icon";
-
-export function DemoBadge() {
-  return (
-    <span className="badge badge-demo" title="Демонстрационная цена, не из магазина">
-      демо
-    </span>
-  );
-}
 
 interface OfferCellProps {
   offer: OfferOut | undefined;
@@ -20,7 +12,7 @@ interface OfferCellProps {
   compact?: boolean;
 }
 
-/** One store's offer: price link, stock state, update date, demo mark, Ozon seller. */
+/** One store's offer: price link, stock state, update date, Ozon seller. */
 export function OfferCell({ offer, qty = 1, compact }: OfferCellProps) {
   if (!offer) {
     return (
@@ -57,17 +49,11 @@ export function OfferCell({ offer, qty = 1, compact }: OfferCellProps) {
         <span className="offer-price">{amount}</span>
       )}
       {!offer.in_stock ? <span className="badge">нет в наличии</span> : null}
-      {compact ? (
-        offer.is_demo ? (
-          <DemoBadge />
-        ) : null
-      ) : (
+      {compact ? null : (
         <>
           <span className="offer-meta">
-            {offer.is_demo ? <DemoBadge /> : null}
             <time dateTime={offer.updated_at} title={`Обновлено ${formatDateTime(offer.updated_at)}`}>
-              {/* Real prices show when exactly they were collected; for demo ones the time means nothing. */}
-              {offer.is_demo ? formatRelativeDate(offer.updated_at) : formatRelativeDateTime(offer.updated_at)}
+              {formatRelativeDateTime(offer.updated_at)}
             </time>
           </span>
           {offer.seller ? (

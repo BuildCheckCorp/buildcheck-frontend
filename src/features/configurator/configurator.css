@@ -516,11 +516,6 @@ button.issue:hover {
   opacity: 0.6;
 }
 
-.pt-demo-note {
-  font-size: 0.93rem;
-  text-align: right;
-}
-
 .pt-table th[scope="col"] {
   background: var(--surface-2);
 }

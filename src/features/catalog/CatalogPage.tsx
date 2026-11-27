@@ -12,7 +12,7 @@ import { useDebounced, useDocumentTitle } from "../../lib/hooks";
 import { allSpecs, formatFacetValue } from "../../lib/specs";
 import { Dialog } from "../../ui/Dialog";
 import { CategoryIcon, Icon } from "../../ui/Icon";
-import { DemoBadge, KeySpecs, OfferCell, offerByStore } from "../../ui/Offer";
+import { KeySpecs, OfferCell, offerByStore } from "../../ui/Offer";
 import { EmptyState, ErrorState, Pagination, SkeletonRows, Spinner } from "../../ui/States";
 import "./catalog.css";
 
@@ -463,7 +463,6 @@ function ComponentDrawer({ id, initial, inDraft, onClose }: { id: number; initia
   });
   const component = query.data;
   const offers = component ? offerByStore(component.offers) : {};
-  const demo = component ? component.is_demo || component.offers.some((o) => o.is_demo) : false;
 
   return (
     <Dialog
@@ -541,11 +540,6 @@ function ComponentDrawer({ id, initial, inDraft, onClose }: { id: number; initia
                 })}
               </tbody>
             </table>
-            {demo ? (
-              <p className="faint cat-demo">
-                <DemoBadge /> Демонстрационные цены условные и не отражают реальные цены магазинов.
-              </p>
-            ) : null}
           </section>
         </div>
       )}

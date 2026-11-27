@@ -102,7 +102,6 @@ function StoreCard({ info, onRun, busy }: { info: StoreStatus; onRun: () => void
           <dt>Предложений</dt>
           <dd>
             {formatNumber(info.offers_count)}
-            {info.demo_offers_count > 0 ? <span className="faint"> (демо: {formatNumber(info.demo_offers_count)})</span> : null}
           </dd>
         </div>
         <div>

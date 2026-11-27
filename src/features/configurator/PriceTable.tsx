@@ -24,11 +24,6 @@ export function PriceTable({ pricing, stale }: Props) {
     <section className={`panel pt${stale ? " pt-stale" : ""}`} aria-labelledby="pt-title" data-testid="price-table">
       <div className="panel-head">
         <h2 id="pt-title">Цены в магазинах</h2>
-        {pricing.has_demo_prices ? (
-          <span className="faint pt-demo-note" data-testid="demo-note">
-            Цены с пометкой «демо» условные и не отражают реальные цены магазинов.
-          </span>
-        ) : null}
       </div>
       <table className="table pt-table">
         <thead>

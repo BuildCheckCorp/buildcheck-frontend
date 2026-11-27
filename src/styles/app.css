@@ -549,15 +549,6 @@ textarea {
   color: var(--accent);
 }
 
-.badge-demo {
-  height: 16px;
-  padding: 0 5px;
-  border: 1px dashed var(--ink-3);
-  background: none;
-  color: var(--ink-3);
-  font-size: 0.79rem;
-}
-
 /* ------------------------------------------------------------- specs */
 
 .specs {
