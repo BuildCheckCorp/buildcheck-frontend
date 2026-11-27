@@ -81,6 +81,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/prices/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Prices
+         * @description Load prices of one store from a file (feed from the store, licensed provider, manual table).
+         *
+         *     Rows are matched with the catalogue like parser results; the outcome is a run
+         *     with trigger "import" in the journal, returned here with its problems.
+         */
+        post: operations["import_prices"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/rules": {
         parameters: {
             query?: never;
@@ -577,6 +600,20 @@ export interface components {
             token_type: "bearer";
             user: components["schemas"]["UserOut"];
         };
+        /** Body_import_prices */
+        Body_import_prices: {
+            /**
+             * File
+             * @description Price list: YML feed or CSV with a header row
+             */
+            file: string;
+            /**
+             * Store
+             * @description Store the prices belong to
+             * @enum {string}
+             */
+            store: "dns" | "citilink" | "ozon";
+        };
         /** BuildCreateIn */
         BuildCreateIn: {
             /** Items */
@@ -875,7 +912,7 @@ export interface components {
              * Trigger
              * @enum {string}
              */
-            trigger: "schedule" | "manual";
+            trigger: "schedule" | "manual" | "import";
         };
         /** ParserRunOut */
         ParserRunOut: {
@@ -908,7 +945,7 @@ export interface components {
              * Trigger
              * @enum {string}
              */
-            trigger: "schedule" | "manual";
+            trigger: "schedule" | "manual" | "import";
         };
         /** ParserRunPage */
         ParserRunPage: {
@@ -1348,6 +1385,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoreStatus"][];
+                };
+            };
+        };
+    };
+    import_prices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_prices"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParserRunDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

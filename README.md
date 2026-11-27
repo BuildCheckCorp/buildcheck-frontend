@@ -42,6 +42,8 @@ sibling repository. Never edit it by hand: regenerate it when the backend contra
 
 - requests go to `${base}/api/...`;
 - the JWT access token is sent as `Authorization: Bearer`; tokens live in `localStorage`;
+- a `FormData` body is sent as is (multipart, the browser sets the boundary); any other
+  body is JSON. Auth and the refresh flow are the same for both;
 - on `401` the client calls `POST /api/auth/refresh` once (single-flight: concurrent 401s
   share one refresh, because refresh tokens rotate), retries the request, and logs the user
   out if the refresh token is rejected;
@@ -199,6 +201,8 @@ Other screens:
 | `catalog-item-{componentId}`, `add-to-build-{componentId}`, `component-drawer` | Catalogue rows, «В сборку», detail drawer |
 | `admin-tab-prices`, `admin-tab-rules`, `admin-tab-sellers` | Admin tabs |
 | `admin-store-{store}`, `admin-run-all`, `admin-run-{store}`, `admin-runs`, `admin-runs-status`, `admin-run-detail` | Price updates |
+| `import-store`, `import-file`, `import-submit`, `import-result` (`data-status="success\|partial\|failed"`), `import-updated`, `import-problems`, `import-show-all`, `import-error` | Price import from a file (`POST /api/admin/prices/import`, multipart) |
+| `admin-store-{store}-trigger` | How the last run of a store was started (по расписанию / вручную / из файла) |
 | `admin-rules`, `rule-{code}`, `rule-{code}-severity`, `rule-{code}-enabled`, `rule-{code}-reset`, `param-{code}-{param}` | Compatibility rules |
 | `admin-sellers`, `seller-name`, `seller-add` | Trusted sellers |
 | `not-found` | 404 page |

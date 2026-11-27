@@ -76,6 +76,13 @@ export const api = {
   parserRuns: (query: RunsQuery, signal?: AbortSignal) =>
     request<ParserRunPage>("/admin/parsers/runs", { query, signal }),
   parserRun: (id: number, signal?: AbortSignal) => request<ParserRunDetail>(`/admin/parsers/runs/${id}`, { signal }),
+  /** Upload a price list (CSV / YML feed) of one store; answers with the finished run and its problems. */
+  importPrices: (store: S["Body_import_prices"]["store"], file: File) => {
+    const body = new FormData();
+    body.append("store", store);
+    body.append("file", file, file.name);
+    return request<ParserRunDetail>("/admin/prices/import", { method: "POST", body });
+  },
   rules: (signal?: AbortSignal) => request<RuleOut[]>("/admin/rules", { signal }),
   updateRule: (code: string, body: RuleUpdateIn) =>
     request<RuleOut>(`/admin/rules/${encodeURIComponent(code)}`, { method: "PATCH", body }),

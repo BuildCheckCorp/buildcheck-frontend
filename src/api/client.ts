@@ -129,6 +129,7 @@ const STATUS_MESSAGES: Record<number, string> = {
   403: "Недостаточно прав",
   404: "Не найдено",
   409: "Действие сейчас невозможно",
+  413: "Файл слишком большой",
   422: "Проверьте введённые данные",
   429: "Слишком много запросов, попробуйте позже",
 };
@@ -149,13 +150,16 @@ async function toApiError(response: Response): Promise<ApiError> {
 
 async function send(path: string, options: RequestOptions, accessToken: string | null): Promise<Response> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  // FormData (file uploads) goes as is: the browser sets the multipart
+  // Content-Type with its boundary. Everything else is sent as JSON.
+  const multipart = typeof FormData !== "undefined" && options.body instanceof FormData;
+  if (options.body !== undefined && !multipart) headers["Content-Type"] = "application/json";
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   try {
     return await fetch(buildUrl(path, options.query), {
       method: options.method ?? "GET",
       headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body: options.body === undefined ? undefined : multipart ? (options.body as FormData) : JSON.stringify(options.body),
       signal: options.signal,
     });
   } catch (error) {

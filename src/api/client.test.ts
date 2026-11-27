@@ -56,6 +56,35 @@ describe("api client", () => {
     expect(authHeader(call)).toBe("Bearer access-0");
   });
 
+  it("sends FormData as multipart: no JSON content type, token attached, same body after a refresh", async () => {
+    setTokens({ access: "access-0", refresh: "refresh-0" });
+    const form = new FormData();
+    form.append("store", "dns");
+    form.append("file", new File(["mpn;price\nA;1"], "prices.csv", { type: "text/csv" }), "prices.csv");
+    fetchMock
+      .mockResolvedValueOnce(json(401, { detail: "Токен истёк" }))
+      .mockResolvedValueOnce(json(200, authOut(1)))
+      .mockResolvedValueOnce(json(200, { id: 12, status: "success" }));
+
+    await expect(request("/admin/prices/import", { method: "POST", body: form })).resolves.toEqual({ id: 12, status: "success" });
+
+    const [first, refresh, retry] = fetchMock.mock.calls;
+    for (const call of [first, retry]) {
+      expect(call[0]).toBe("/api/admin/prices/import");
+      expect(call[1].method).toBe("POST");
+      // The very same FormData object: the browser adds the multipart boundary itself.
+      expect(call[1].body).toBe(form);
+      const headers = call[1].headers as Record<string, string>;
+      expect(Object.keys(headers).map((h) => h.toLowerCase())).not.toContain("content-type");
+    }
+    expect(authHeader(first)).toBe("Bearer access-0");
+    expect(authHeader(retry)).toBe("Bearer access-1");
+    // JSON requests are unaffected.
+    expect((refresh[1].headers as Record<string, string>)["Content-Type"]).toBe("application/json");
+    expect((first[1].body as FormData).get("store")).toBe("dns");
+    expect(((first[1].body as FormData).get("file") as File).name).toBe("prices.csv");
+  });
+
   it("returns undefined for 204", async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
     await expect(request("/builds/1", { method: "DELETE" })).resolves.toBeUndefined();

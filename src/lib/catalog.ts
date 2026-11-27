@@ -1,4 +1,4 @@
-import type { Category, RunStatus, Severity, Store } from "../api/types";
+import type { Category, RunStatus, RunTrigger, Severity, Store } from "../api/types";
 
 /** Slot order of the configurator. */
 export const CATEGORIES: readonly Category[] = [
@@ -75,6 +75,20 @@ export const STORE_LABEL: Record<Store, string> = {
 export const SEVERITY_LABEL: Record<Severity, string> = {
   error: "Ошибка",
   warning: "Предупреждение",
+};
+
+/** How a price update was started (journal column). Record type: a new backend value fails the build. */
+export const RUN_TRIGGER_LABEL: Record<RunTrigger, string> = {
+  schedule: "по расписанию",
+  manual: "вручную",
+  import: "из файла",
+};
+
+/** The same as a phrase for the run detail subtitle. */
+export const RUN_TRIGGER_PHRASE: Record<RunTrigger, string> = {
+  schedule: "запущен по расписанию",
+  manual: "запущен вручную",
+  import: "загружен из файла",
 };
 
 export const RUN_STATUS_LABEL: Record<RunStatus, string> = {

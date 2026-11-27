@@ -36,6 +36,7 @@ export type ParserRunOut = S["ParserRunOut"];
 export type ParserRunPage = S["ParserRunPage"];
 export type ParserRunDetail = S["ParserRunDetail"];
 export type RunStatus = S["ParserRunOut"]["status"];
+export type RunTrigger = S["ParserRunOut"]["trigger"];
 export type RuleOut = S["RuleOut"];
 export type RuleUpdateIn = S["RuleUpdateIn"];
 export type TrustedSellerOut = S["TrustedSellerOut"];

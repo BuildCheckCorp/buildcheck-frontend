@@ -52,6 +52,65 @@
   font-weight: 550;
 }
 
+.adm-import {
+  display: grid;
+  gap: 10px;
+}
+
+.adm-import-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  padding: 14px 16px;
+}
+
+.adm-file {
+  height: 32px;
+  width: 100%;
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-1);
+  background: var(--surface);
+}
+
+.adm-file::file-selector-button {
+  height: 24px;
+  margin-right: 10px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.adm-import-help {
+  display: grid;
+  gap: 4px;
+  max-width: 90ch;
+  font-size: 0.93rem;
+}
+
+.adm-import-result {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.adm-import-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+}
+
+.adm-import-result .adm-errors {
+  max-height: 420px;
+  overflow: auto;
+}
+
 .adm-select {
   width: 170px;
 }
