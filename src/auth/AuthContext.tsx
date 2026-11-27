@@ -1,11 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { ApiError, getTokens, onSessionLost, setTokens } from "../api/client";
+import { ApiError, getTokens, onSessionLost, setTokens, TOKENS_STORAGE_KEY } from "../api/client";
 import { api } from "../api/endpoints";
 import type { AuthOut, UserOut } from "../api/types";
-import { detach } from "../draft/draft";
-import { updateDraft } from "../draft/draftStore";
+import { releaseAllBuildDrafts } from "../draft/draftStore";
 import { showToast } from "../ui/toast";
 
 interface AuthValue {
@@ -32,7 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const forget = useCallback(() => {
     setTokens(null);
     setUser(null);
-    updateDraft(detach);
+    releaseAllBuildDrafts();
     for (const key of PRIVATE_KEYS) queryClient.removeQueries({ queryKey: [key] });
   }, [queryClient]);
 
@@ -64,6 +63,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }),
     [forget],
   );
+
+  // Other tabs share the tokens through localStorage. Follow what they do:
+  // a logout there ends the session here; a login (possibly as another user)
+  // must not leave this tab showing the previous user's name and cached data.
+  const userRef = useRef(user);
+  userRef.current = user;
+  useEffect(() => {
+    let generation = 0;
+    const onStorage = (event: StorageEvent) => {
+      // key === null: the whole storage was cleared.
+      if (event.key !== null && event.key !== TOKENS_STORAGE_KEY) return;
+      const mine = ++generation;
+      if (!getTokens()) {
+        if (userRef.current) forget();
+        return;
+      }
+      api
+        .me()
+        .then((me) => {
+          if (mine !== generation) return;
+          if (userRef.current?.id !== me.id) {
+            // A different account: nothing cached for the previous one may stay.
+            for (const key of PRIVATE_KEYS) queryClient.removeQueries({ queryKey: [key] });
+            if (userRef.current) releaseAllBuildDrafts();
+          }
+          setUser(me);
+          setLoading(false);
+        })
+        .catch(() => {
+          /* a dead session is reported through onSessionLost; network errors keep the state */
+        });
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [forget, queryClient]);
 
   const accept = useCallback((auth: AuthOut) => {
     setTokens({ access: auth.access_token, refresh: auth.refresh_token });

@@ -6,6 +6,7 @@ import { api } from "../../api/endpoints";
 import type { ParserRunOut, RunStatus, Store, StoreStatus } from "../../api/types";
 import { RUN_STATUS_LABEL, STORE_LABEL, STORES } from "../../lib/catalog";
 import { countOf, formatDateTime, formatDuration, formatNumber, formatRelativeDate, WORDS } from "../../lib/format";
+import { safeHttpUrl } from "../../lib/url";
 import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
 import { EmptyState, ErrorState, Pagination, SkeletonRows, Spinner } from "../../ui/States";
@@ -279,6 +280,19 @@ function RunsJournal({ live }: { live: boolean }) {
   );
 }
 
+/** URL of a parser error: a link only when it is a real http(s) address, plain text otherwise. */
+export function ErrorUrl({ url }: { url: string | null | undefined }) {
+  if (!url) return null;
+  const href = safeHttpUrl(url);
+  return href ? (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="adm-error-url">
+      {url}
+    </a>
+  ) : (
+    <span className="adm-error-url faint">{url}</span>
+  );
+}
+
 function RunDetail({ id, onClose }: { id: number; onClose: () => void }) {
   const detail = useQuery({
     queryKey: ["admin", "run", id],
@@ -326,11 +340,7 @@ function RunDetail({ id, onClose }: { id: number; onClose: () => void }) {
               {run.errors.map((error) => (
                 <li key={error.id}>
                   <span className="adm-error-msg">{error.message}</span>
-                  {error.url ? (
-                    <a href={error.url} target="_blank" rel="noopener noreferrer" className="adm-error-url">
-                      {error.url}
-                    </a>
-                  ) : null}
+                  <ErrorUrl url={error.url} />
                   <span className="faint">{formatDateTime(error.created_at)}</span>
                 </li>
               ))}

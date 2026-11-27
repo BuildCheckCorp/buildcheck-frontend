@@ -1,23 +1,24 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { ApiError, errorMessage, publicOrigin } from "../../api/client";
 import { api } from "../../api/endpoints";
 import type { Category, ComponentOut, PriceLine } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
+import { addItem, fromSavedBuild, hasUnsavedWork, removeItem, replaceItem, setName, setQty, toItemsIn } from "../../draft/draft";
 import {
-  addItem,
-  EMPTY_DRAFT,
-  fromSavedBuild,
-  hasUnsavedWork,
-  removeItem,
-  replaceItem,
-  setName,
-  setQty,
-  toItemsIn,
-} from "../../draft/draft";
-import { getDraft, rememberComponent, updateDraft, useDraft } from "../../draft/draftStore";
+  activateDraft,
+  buildContext,
+  readDraft,
+  rememberComponent,
+  removeDraft,
+  updateDraft,
+  useActiveContext,
+  useDraft,
+  writeDraft,
+  type DraftContext,
+} from "../../draft/draftStore";
 import { dropMissingComponents } from "../../draft/dropMissing";
 import { formatMoney } from "../../lib/format";
 import { copyText, useDocumentTitle } from "../../lib/hooks";
@@ -25,7 +26,7 @@ import { ConfirmDialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
 import { EmptyState, ErrorState, SkeletonRows, Spinner } from "../../ui/States";
 import { showToast } from "../../ui/toast";
-import { CompatPanel, issueKey } from "./CompatPanel";
+import { CompatPanel, issueKey, type Verdict } from "./CompatPanel";
 import { Picker } from "./Picker";
 import { PriceTable } from "./PriceTable";
 import { SlotList } from "./SlotList";
@@ -38,42 +39,57 @@ export function shareUrl(token: string): string {
   return `${publicOrigin()}/b/${token}`;
 }
 
-/** `/` — the working draft. */
-export function ConfiguratorPage() {
-  useDocumentTitle("Конфигуратор");
-  return <Configurator />;
+/**
+ * Makes `context` the draft this tab works on. Returns false for the one
+ * render before the switch has happened (or when there is no context).
+ */
+function useDraftContext(context: DraftContext | null): boolean {
+  const active = useActiveContext();
+  useLayoutEffect(() => {
+    if (context) activateDraft(context);
+  }, [context]);
+  return context !== null && active === context;
 }
 
-/** `/builds/:id` — loads a saved build into the draft, then shows the same configurator. */
+function PageSkeleton() {
+  return (
+    <div className="page">
+      <SkeletonRows rows={8} height={64} />
+    </div>
+  );
+}
+
+/** `/` — the anonymous, not yet saved build. */
+export function ConfiguratorPage() {
+  useDocumentTitle("Конфигуратор");
+  const ready = useDraftContext("new");
+  return ready ? <Configurator context="new" /> : <PageSkeleton />;
+}
+
+/** `/builds/:id` — a saved build with its own local draft, in the same configurator. */
 export function BuildEditorPage() {
   const { id } = useParams();
   const buildId = Number(id);
   const valid = Number.isInteger(buildId) && buildId > 0;
+  const context = valid ? buildContext(buildId) : null;
+  const ready = useDraftContext(context);
   const draft = useDraft();
-  const navigate = useNavigate();
   const query = useQuery({
     queryKey: ["build", buildId],
     queryFn: ({ signal }) => api.build(buildId, signal),
     enabled: valid,
     staleTime: 0,
   });
-  useDocumentTitle(draft.buildId === buildId && draft.name ? draft.name : "Сборка");
+  const loaded = ready && draft.buildId === buildId;
+  useDocumentTitle(loaded && draft.name ? draft.name : "Сборка");
 
   const build = query.data;
-  const isCurrent = draft.buildId === buildId;
-  // Opening another build must not silently destroy unsaved work.
-  const needsConfirm = Boolean(build) && !isCurrent && hasUnsavedWork(draft);
-
   useEffect(() => {
-    if (!build) return;
-    const current = getDraft();
-    if (current.buildId === build.id) {
-      // Same build already open: take the server version unless there are local edits.
-      if (!current.dirty) updateDraft(fromSavedBuild(build));
-    } else if (!hasUnsavedWork(current)) {
-      updateDraft(fromSavedBuild(build));
-    }
-  }, [build]);
+    if (!build || !context) return;
+    const local = readDraft(context);
+    // Take the server version unless this build has unsaved local edits.
+    if (local.buildId !== build.id || !local.dirty) writeDraft(context, fromSavedBuild(build));
+  }, [build, context]);
 
   if (!valid) {
     return (
@@ -88,7 +104,7 @@ export function BuildEditorPage() {
       </div>
     );
   }
-  if (isCurrent) return <Configurator />;
+  if (loaded && context) return <Configurator context={context} />;
   if (query.isError) {
     return (
       <div className="page">
@@ -106,28 +122,10 @@ export function BuildEditorPage() {
       </div>
     );
   }
-  if (needsConfirm && build) {
-    return (
-      <div className="page">
-        <ConfirmDialog
-          title={`Открыть сборку «${build.name}»?`}
-          confirmLabel="Открыть"
-          onConfirm={() => updateDraft(fromSavedBuild(build))}
-          onCancel={() => navigate("/")}
-        >
-          <p>В конфигураторе есть несохранённые изменения. Если открыть другую сборку, они будут потеряны.</p>
-        </ConfirmDialog>
-      </div>
-    );
-  }
-  return (
-    <div className="page">
-      <SkeletonRows rows={8} height={64} />
-    </div>
-  );
+  return <PageSkeleton />;
 }
 
-function Configurator() {
+function Configurator({ context }: { context: DraftContext }) {
   const draft = useDraft();
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -137,13 +135,24 @@ function Configurator() {
 
   const items = useMemo(() => toItemsIn(draft), [draft]);
   const evaluation = useEvaluation(items);
-  const result = draft.items.length > 0 ? evaluation.data : null;
+  const empty = draft.items.length === 0;
+  // Last result we have; it may describe an earlier item list (see `verdict`).
+  const result = empty ? null : evaluation.data;
+  // A verdict is shown as current only when it was computed for exactly these items.
+  const verdict: Verdict = empty
+    ? "idle"
+    : evaluation.fresh && result
+      ? "fresh"
+      : evaluation.error
+        ? "failed"
+        : "checking";
 
   const [picker, setPicker] = useState<{ category: Category; replaceId?: number } | null>(null);
   const [selectedIssue, setSelectedIssue] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmNew, setConfirmNew] = useState(false);
   const [shareBusy, setShareBusy] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
 
   const components = useMemo(() => {
     const map = new Map<number, ComponentOut>();
@@ -214,8 +223,8 @@ function Configurator() {
 
   const saveInFlight = useRef(false);
   const save = useCallback(async () => {
-    const current = getDraft();
-    if (current.items.length === 0 || saveInFlight.current) return;
+    const sent = readDraft(context);
+    if (sent.items.length === 0 || saveInFlight.current) return;
     if (!user) {
       showToast("Войдите, чтобы сохранить сборку. Конфигурация никуда не денется.", "info");
       navigate("/login", { state: { from: `${location.pathname}?save=1` } });
@@ -224,10 +233,9 @@ function Configurator() {
     saveInFlight.current = true;
     setSaving(true);
     try {
-      const name = current.name.trim() || DEFAULT_BUILD_NAME;
-      const payload = { name, items: toItemsIn(current) };
-      const build =
-        current.buildId !== null ? await api.updateBuild(current.buildId, payload) : await api.createBuild(payload);
+      const name = sent.name.trim() || DEFAULT_BUILD_NAME;
+      const payload = { name, items: toItemsIn(sent) };
+      const build = sent.buildId !== null ? await api.updateBuild(sent.buildId, payload) : await api.createBuild(payload);
       let token = build.share_token;
       if (!token) {
         try {
@@ -237,10 +245,27 @@ function Configurator() {
         }
       }
       const saved = { ...build, share_token: token };
+      const target = buildContext(build.id);
+      // The user may have kept editing while the request was in flight. Those
+      // edits win: only the build id and the link are attached, and the draft
+      // stays marked as unsaved.
+      const latest = readDraft(context);
+      const editedMeanwhile = latest !== sent;
+      writeDraft(
+        target,
+        editedMeanwhile ? { ...latest, buildId: build.id, shareToken: token, dirty: true } : fromSavedBuild(saved),
+      );
+      if (context !== target) {
+        // The anonymous draft became a saved build: continue in its own context.
+        activateDraft(target);
+        removeDraft(context);
+      }
       queryClient.setQueryData(["build", build.id], saved);
       void queryClient.invalidateQueries({ queryKey: ["builds"] });
-      updateDraft(fromSavedBuild(saved));
-      showToast("Сборка сохранена", "ok");
+      showToast(
+        editedMeanwhile ? "Сборка сохранена. Изменения, сделанные во время сохранения, ещё не сохранены." : "Сборка сохранена",
+        editedMeanwhile ? "warning" : "ok",
+      );
       if (location.pathname !== `/builds/${build.id}`) navigate(`/builds/${build.id}`, { replace: true });
     } catch (error) {
       if (!dropMissingComponents(error)) showToast(errorMessage(error), "error");
@@ -248,7 +273,7 @@ function Configurator() {
       saveInFlight.current = false;
       setSaving(false);
     }
-  }, [user, navigate, location.pathname, queryClient]);
+  }, [context, user, navigate, location.pathname, queryClient]);
 
   // Returning from /login with ?save=1 finishes the interrupted save.
   useEffect(() => {
@@ -259,11 +284,30 @@ function Configurator() {
     if (user) void save();
   }, [searchParams, setSearchParams, authLoading, user, save]);
 
+  const saved = draft.buildId !== null;
+
+  /** «Новая сборка»: from a saved build just go to the anonymous draft; there, clear it. */
   function startNew() {
-    updateDraft(EMPTY_DRAFT);
     setSelectedIssue(null);
     setConfirmNew(false);
-    if (location.pathname !== "/") navigate("/");
+    if (context === "new") removeDraft("new");
+    else navigate("/");
+  }
+
+  /** Throw away local edits of a saved build and take the server version again. */
+  async function discardChanges() {
+    if (draft.buildId === null) return;
+    setDiscarding(true);
+    try {
+      const build = await api.build(draft.buildId);
+      queryClient.setQueryData(["build", build.id], build);
+      writeDraft(context, fromSavedBuild(build));
+      showToast("Изменения отменены", "info");
+    } catch (error) {
+      showToast(errorMessage(error), "error");
+    } finally {
+      setDiscarding(false);
+    }
   }
 
   async function changeShare(action: "open" | "close" | "regenerate") {
@@ -287,8 +331,6 @@ function Configurator() {
     }
   }
 
-  const saved = draft.buildId !== null;
-  const empty = draft.items.length === 0;
   const link = draft.shareToken ? shareUrl(draft.shareToken) : null;
 
   return (
@@ -310,10 +352,21 @@ function Configurator() {
           <span className="cfg-state" data-testid="build-state" data-dirty={String(draft.dirty)}>
             {saved ? (
               draft.dirty ? (
-                <span className="badge badge-warn">
-                  <Icon name="alert" size={12} />
-                  Есть несохранённые изменения
-                </span>
+                <>
+                  <span className="badge badge-warn">
+                    <Icon name="alert" size={12} />
+                    Есть несохранённые изменения
+                  </span>
+                  <button
+                    type="button"
+                    className="link-btn"
+                    onClick={() => void discardChanges()}
+                    disabled={discarding || saving}
+                    data-testid="discard-changes"
+                  >
+                    Отменить
+                  </button>
+                </>
               ) : (
                 <span className="badge badge-ok">
                   <Icon name="check" size={12} />
@@ -331,8 +384,8 @@ function Configurator() {
           <button
             type="button"
             className="btn"
-            onClick={() => (hasUnsavedWork(draft) ? setConfirmNew(true) : startNew())}
-            disabled={empty && !saved}
+            onClick={() => (context === "new" && hasUnsavedWork(draft) ? setConfirmNew(true) : startNew())}
+            disabled={context === "new" && empty}
             data-testid="new-build"
           >
             Новая сборка
@@ -403,6 +456,7 @@ function Configurator() {
             draft={draft}
             components={components}
             compat={result?.compat ?? null}
+            stale={verdict !== "fresh"}
             lines={lines}
             highlighted={highlighted}
             onPick={(category, replaceId) => setPicker({ category, replaceId })}
@@ -412,24 +466,17 @@ function Configurator() {
         </section>
 
         <aside className="cfg-side">
-          {evaluation.error && !empty ? (
-            <div className="panel">
-              <ErrorState title="Не удалось проверить сборку" error={evaluation.error} onRetry={evaluation.retry} compact>
-                <button type="button" className="link-btn" onClick={startNew}>
-                  Очистить сборку
-                </button>
-              </ErrorState>
-            </div>
-          ) : null}
           <CompatPanel
             compat={result?.compat ?? null}
-            loading={evaluation.loading && !empty}
-            hasItems={!empty}
+            verdict={verdict}
+            error={evaluation.error}
+            onRetry={evaluation.retry}
+            onClear={() => removeDraft(context)}
             selectedKey={selectedIssue}
             onSelect={setSelectedIssue}
           />
           {result ? (
-            <a className="panel cfg-total" href="#prices">
+            <a className={`panel cfg-total${verdict === "fresh" ? "" : " cfg-total-stale"}`} href="#prices">
               <span className="muted">Минимальная стоимость</span>
               <strong>{formatMoney(result.pricing.min_total)}</strong>
               <span className="faint">Сравнение по магазинам ниже</span>
@@ -440,7 +487,7 @@ function Configurator() {
 
       <div id="prices" className="cfg-prices">
         {result ? (
-          <PriceTable pricing={result.pricing} stale={!evaluation.fresh} />
+          <PriceTable pricing={result.pricing} stale={verdict !== "fresh"} />
         ) : empty ? (
           <div className="panel">
             <EmptyState title="Здесь появится сравнение цен" compact>
@@ -474,11 +521,7 @@ function Configurator() {
           onConfirm={startNew}
           onCancel={() => setConfirmNew(false)}
         >
-          <p>
-            {saved
-              ? `Несохранённые изменения в сборке «${draft.name || DEFAULT_BUILD_NAME}» будут потеряны. Сама сборка останется в «Моих сборках».`
-              : "Текущая конфигурация не сохранена и будет удалена."}
-          </p>
+          <p>Текущая конфигурация не сохранена и будет удалена.</p>
         </ConfirmDialog>
       ) : null}
     </div>

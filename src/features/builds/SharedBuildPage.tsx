@@ -6,7 +6,7 @@ import { ApiError } from "../../api/client";
 import { api } from "../../api/endpoints";
 import type { ComponentOut, PriceLine } from "../../api/types";
 import { fromSharedBuild, hasUnsavedWork } from "../../draft/draft";
-import { getDraft, rememberComponent, updateDraft } from "../../draft/draftStore";
+import { activateDraft, readDraft, rememberComponent, writeDraft } from "../../draft/draftStore";
 import { formatDateTime } from "../../lib/format";
 import { useDocumentTitle } from "../../lib/hooks";
 import { ConfirmDialog } from "../../ui/Dialog";
@@ -54,7 +54,9 @@ export function SharedBuildPage() {
   function copyToConfigurator() {
     if (!build) return;
     build.items.forEach((item) => rememberComponent(item.component));
-    updateDraft(fromSharedBuild(build.name, build.items));
+    // Always into the anonymous draft, whatever this tab was editing before.
+    writeDraft("new", fromSharedBuild(build.name, build.items));
+    activateDraft("new");
     showToast("Сборка скопирована в конфигуратор", "ok");
     navigate("/");
   }
@@ -95,7 +97,7 @@ export function SharedBuildPage() {
         <button
           type="button"
           className="btn btn-primary"
-          onClick={() => (hasUnsavedWork(getDraft()) ? setConfirmCopy(true) : copyToConfigurator())}
+          onClick={() => (hasUnsavedWork(readDraft("new")) ? setConfirmCopy(true) : copyToConfigurator())}
           disabled={build.items.length === 0}
           data-testid="copy-to-configurator"
         >
@@ -125,7 +127,7 @@ export function SharedBuildPage() {
               />
             </section>
             <aside className="cfg-side">
-              <CompatPanel compat={build.compat} loading={false} selectedKey={selectedIssue} onSelect={setSelectedIssue} />
+              <CompatPanel compat={build.compat} verdict="fresh" selectedKey={selectedIssue} onSelect={setSelectedIssue} />
             </aside>
           </div>
           <div className="cfg-prices">

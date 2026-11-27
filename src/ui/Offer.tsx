@@ -2,6 +2,7 @@ import type { Category, OfferOut, Store } from "../api/types";
 import { STORE_LABEL, STORES } from "../lib/catalog";
 import { formatDateTime, formatMoney, formatRelativeDate, formatRelativeDateTime } from "../lib/format";
 import { keySpecs, type SpecEntry } from "../lib/specs";
+import { safeHttpUrl } from "../lib/url";
 import { Icon } from "./Icon";
 
 export function DemoBadge() {
@@ -31,19 +32,30 @@ export function OfferCell({ offer, qty = 1, compact }: OfferCellProps) {
   }
   const store = STORE_LABEL[offer.store];
   const price = formatMoney(offer.price);
+  // The URL comes from scraped data: only a real http(s) address becomes a link.
+  const href = safeHttpUrl(offer.url);
+  const amount = (
+    <>
+      {qty > 1 ? <span className="offer-qty">{qty}&nbsp;×</span> : null}
+      {price}
+    </>
+  );
   return (
     <span className={`offer${offer.in_stock ? "" : " offer-out"}`}>
-      <a
-        className="offer-price"
-        href={offer.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`${price} в магазине ${store}, открыть страницу товара в новой вкладке`}
-      >
-        {qty > 1 ? <span className="offer-qty">{qty}&nbsp;×</span> : null}
-        {price}
-        <Icon name="external" size={12} />
-      </a>
+      {href ? (
+        <a
+          className="offer-price"
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${price} в магазине ${store}, открыть страницу товара в новой вкладке`}
+        >
+          {amount}
+          <Icon name="external" size={12} />
+        </a>
+      ) : (
+        <span className="offer-price">{amount}</span>
+      )}
       {!offer.in_stock ? <span className="badge">нет в наличии</span> : null}
       {compact ? (
         offer.is_demo ? (

@@ -68,7 +68,9 @@ export function publicOrigin(): string {
 // ---------------------------------------------------------------- tokens
 
 type Listener = () => void;
-const sessionLostListeners = new Set<Listener>();
+
+/** localStorage key of the token pair (shared by all tabs). */
+export const TOKENS_STORAGE_KEY = TOKENS_KEY;
 
 export function getTokens(): Tokens | null {
   try {
@@ -91,12 +93,6 @@ export function setTokens(tokens: Tokens | null): void {
   } catch {
     /* storage unavailable: the session lives only until reload */
   }
-}
-
-/** Called when the refresh token is rejected and the user has to log in again. */
-export function onSessionLost(listener: Listener): () => void {
-  sessionLostListeners.add(listener);
-  return () => sessionLostListeners.delete(listener);
 }
 
 // --------------------------------------------------------------- request
@@ -169,58 +165,128 @@ async function send(path: string, options: RequestOptions, accessToken: string |
   }
 }
 
-let refreshInFlight: Promise<Tokens | null> | null = null;
+const REFRESH_LOCK = "buildcheck-refresh";
+
+/** Runs `task` under a cross-tab Web Lock when the browser has one. */
+function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+  if (!locks?.request) return task();
+  return locks.request(REFRESH_LOCK, task) as Promise<T>;
+}
+
+export interface ApiClient {
+  request<T>(path: string, options?: RequestOptions): Promise<T>;
+  /** Called when the refresh token is rejected and the user has to log in again. */
+  onSessionLost(listener: Listener): () => void;
+}
+
+export interface ApiClientOptions {
+  /**
+   * How long to wait for another tab to store its freshly rotated tokens
+   * before a rejected refresh is treated as the end of the session.
+   */
+  rotationGraceMs?: number;
+}
 
 /**
- * Exchange the refresh token for a new pair. Single-flight: concurrent 401s
- * share one request, because refresh tokens rotate and the old one dies on use.
- * Resolves to null when the session cannot be restored.
+ * One client per browser tab. Tokens live in localStorage and are shared by
+ * all tabs; the refresh state (single-flight promise, listeners) is per tab.
+ * Tests create several clients to simulate several tabs.
  */
-function refreshTokens(failedAccess: string): Promise<Tokens | null> {
-  if (refreshInFlight) return refreshInFlight;
-  const run = async (): Promise<Tokens | null> => {
+export function createApiClient({ rotationGraceMs = 300 }: ApiClientOptions = {}): ApiClient {
+  const listeners = new Set<Listener>();
+  let refreshInFlight: Promise<Tokens | null> | null = null;
+
+  /** Tokens rotated by someone else since `sentRefresh` was read, if any. */
+  function rotatedElsewhere(sentRefresh: string): Tokens | null {
+    const stored = getTokens();
+    return stored && stored.refresh !== sentRefresh ? stored : null;
+  }
+
+  async function doRefresh(failedAccess: string): Promise<Tokens | null> {
+    // Re-read inside the lock: another tab may have refreshed while we waited.
     const current = getTokens();
     if (!current) return null;
-    // Another tab (or an earlier request) already rotated the pair.
     if (current.access !== failedAccess) return current;
+
     const response = await send(
       "/auth/refresh",
       { method: "POST", body: { refresh_token: current.refresh }, auth: false },
       null,
     );
-    if (!response.ok) {
-      // Only a definite rejection ends the session; a 5xx may be temporary.
-      if (response.status === 401 || response.status === 403 || response.status === 422) {
-        setTokens(null);
-        sessionLostListeners.forEach((listener) => listener());
-        return null;
-      }
+    if (response.ok) {
+      const data = (await response.json()) as AuthOut;
+      const next = { access: data.access_token, refresh: data.refresh_token };
+      setTokens(next);
+      return next;
+    }
+    // Only a definite rejection ends the session; a 5xx may be temporary.
+    if (response.status !== 401 && response.status !== 403 && response.status !== 422) {
       throw await toApiError(response);
     }
-    const data = (await response.json()) as AuthOut;
-    const next = { access: data.access_token, refresh: data.refresh_token };
-    setTokens(next);
-    return next;
-  };
-  refreshInFlight = run().finally(() => {
-    refreshInFlight = null;
-  });
-  return refreshInFlight;
-}
-
-export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const useAuth = options.auth !== false;
-  const tokens = useAuth ? getTokens() : null;
-  let response = await send(path, options, tokens?.access ?? null);
-
-  if (response.status === 401 && useAuth && tokens) {
-    const renewed = await refreshTokens(tokens.access);
-    if (!renewed) throw new ApiError("Сессия истекла. Войдите снова.", 401);
-    response = await send(path, options, renewed.access);
+    // Refresh tokens rotate: if another tab used this one first, our request
+    // is rejected although the session is alive. That tab's new pair is (or is
+    // about to be) in storage: use it instead of logging everybody out.
+    let winner = rotatedElsewhere(current.refresh);
+    if (!winner && rotationGraceMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, rotationGraceMs));
+      winner = rotatedElsewhere(current.refresh);
+    }
+    if (winner) return winner;
+    // Nobody else rotated it: the session is really over. Remove only the pair
+    // we tried, never tokens stored by another tab in the meantime.
+    if (getTokens()?.refresh === current.refresh) setTokens(null);
+    listeners.forEach((listener) => listener());
+    return null;
   }
 
-  if (!response.ok) throw await toApiError(response);
-  if (response.status === 204 || response.status === 205) return undefined as T;
-  const text = await response.text();
-  return (text ? JSON.parse(text) : undefined) as T;
+  /**
+   * Exchange the refresh token for a new pair. Single-flight inside the tab
+   * and serialized across tabs: concurrent 401s share one request.
+   * Resolves to null when the session cannot be restored.
+   */
+  function refreshTokens(failedAccess: string): Promise<Tokens | null> {
+    if (refreshInFlight) return refreshInFlight;
+    refreshInFlight = withRefreshLock(() => doRefresh(failedAccess)).finally(() => {
+      refreshInFlight = null;
+    });
+    return refreshInFlight;
+  }
+
+  async function clientRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+    const useAuth = options.auth !== false;
+    const tokens = useAuth ? getTokens() : null;
+    let response = await send(path, options, tokens?.access ?? null);
+
+    if (response.status === 401 && useAuth && tokens) {
+      const renewed = await refreshTokens(tokens.access);
+      if (!renewed) throw new ApiError("Сессия истекла. Войдите снова.", 401);
+      response = await send(path, options, renewed.access);
+    }
+
+    if (!response.ok) throw await toApiError(response);
+    if (response.status === 204 || response.status === 205) return undefined as T;
+    const text = await response.text();
+    return (text ? JSON.parse(text) : undefined) as T;
+  }
+
+  return {
+    request: clientRequest,
+    onSessionLost(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+
+/** The client of this tab. */
+const defaultClient = createApiClient();
+
+export function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  return defaultClient.request<T>(path, options);
+}
+
+/** Called when the refresh token is rejected and the user has to log in again. */
+export function onSessionLost(listener: Listener): () => void {
+  return defaultClient.onSessionLost(listener);
 }

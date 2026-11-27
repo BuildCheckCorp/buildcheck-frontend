@@ -5,8 +5,7 @@ import { Link } from "react-router-dom";
 import { errorMessage } from "../../api/client";
 import { api } from "../../api/endpoints";
 import type { BuildSummary } from "../../api/types";
-import { detach } from "../../draft/draft";
-import { updateDraft } from "../../draft/draftStore";
+import { releaseBuildDraft } from "../../draft/draftStore";
 import { countOf, formatDateTime, formatMoney, formatRelativeDate, WORDS } from "../../lib/format";
 import { copyText, useDocumentTitle } from "../../lib/hooks";
 import { shareUrl } from "../configurator/ConfiguratorPage";
@@ -52,7 +51,7 @@ export function BuildsPage() {
     mutationFn: (build: BuildSummary) => api.deleteBuild(build.id),
     onSuccess: (_, build) => {
       // The configurator may still hold this build: keep its parts as an unsaved draft.
-      updateDraft((d) => (d.buildId === build.id ? detach(d) : d));
+      releaseBuildDraft(build.id);
       queryClient.removeQueries({ queryKey: ["build", build.id] });
       void queryClient.invalidateQueries({ queryKey: ["builds"] });
       showToast(`Сборка «${build.name}» удалена`, "ok");

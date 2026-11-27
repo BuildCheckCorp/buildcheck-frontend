@@ -4,6 +4,7 @@ import {
   ApiError,
   apiBase,
   buildUrl,
+  createApiClient,
   errorMessage,
   getTokens,
   missingComponentIds,
@@ -125,6 +126,99 @@ describe("api client", () => {
     expect(getTokens()).toBeNull();
     expect(lost).toHaveBeenCalledTimes(1);
     unsubscribe();
+  });
+
+  describe("two tabs sharing one storage", () => {
+    /** Backend with rotating refresh tokens: each refresh token works exactly once. */
+    function rotatingBackend() {
+      let generation = 0;
+      const calls = { refresh: 0, rejected: 0 };
+      fetchMock.mockImplementation(async (url, init) => {
+        if (url === "/api/auth/refresh") {
+          calls.refresh += 1;
+          const sent = (JSON.parse(init.body as string) as { refresh_token: string }).refresh_token;
+          if (sent !== `refresh-${generation}`) {
+            calls.rejected += 1;
+            return json(401, { detail: "Сессия недействительна" });
+          }
+          generation += 1;
+          const out = authOut(generation);
+          // The winner's response arrives a little later than the loser's rejection.
+          await new Promise((resolve) => setTimeout(resolve, 20));
+          return json(200, out);
+        }
+        const token = (init.headers as Record<string, string>).Authorization;
+        return token === `Bearer access-${generation}` && generation > 0 ? json(200, { url }) : json(401, { detail: "Токен истёк" });
+      });
+      return calls;
+    }
+
+    it("keeps both tabs logged in when their refreshes collide", async () => {
+      setTokens({ access: "access-0", refresh: "refresh-0" });
+      const calls = rotatingBackend();
+      const tabA = createApiClient({ rotationGraceMs: 100 });
+      const tabB = createApiClient({ rotationGraceMs: 100 });
+      const lostA = vi.fn();
+      const lostB = vi.fn();
+      tabA.onSessionLost(lostA);
+      tabB.onSessionLost(lostB);
+
+      const [a, b] = await Promise.all([tabA.request("/builds"), tabB.request("/users/me")]);
+
+      // Both sent the old refresh token; the second one was rejected by the backend...
+      expect(calls).toEqual({ refresh: 2, rejected: 1 });
+      // ...but nobody was logged out and both requests succeeded with the winner's tokens.
+      expect(a).toEqual({ url: "/api/builds" });
+      expect(b).toEqual({ url: "/api/users/me" });
+      expect(getTokens()).toEqual({ access: "access-1", refresh: "refresh-1" });
+      expect(lostA).not.toHaveBeenCalled();
+      expect(lostB).not.toHaveBeenCalled();
+    });
+
+    it("serializes refreshes with the Web Locks API so only one tab calls the backend", async () => {
+      setTokens({ access: "access-0", refresh: "refresh-0" });
+      const calls = rotatingBackend();
+      let tail: Promise<unknown> = Promise.resolve();
+      const lockNames: string[] = [];
+      vi.stubGlobal("navigator", {
+        locks: {
+          request: (name: string, task: () => Promise<unknown>) => {
+            lockNames.push(name);
+            const run = tail.then(task);
+            tail = run.catch(() => undefined);
+            return run;
+          },
+        },
+      });
+      const tabA = createApiClient();
+      const tabB = createApiClient();
+
+      const results = await Promise.all([tabA.request("/builds"), tabB.request("/users/me")]);
+
+      expect(lockNames).toEqual(["buildcheck-refresh", "buildcheck-refresh"]);
+      expect(calls).toEqual({ refresh: 1, rejected: 0 });
+      expect(results).toEqual([{ url: "/api/builds" }, { url: "/api/users/me" }]);
+      expect(getTokens()).toEqual({ access: "access-1", refresh: "refresh-1" });
+    });
+
+    it("does not wipe tokens another tab stored while a doomed refresh was in flight", async () => {
+      setTokens({ access: "access-0", refresh: "refresh-0" });
+      const tab = createApiClient({ rotationGraceMs: 0 });
+      const lost = vi.fn();
+      tab.onSessionLost(lost);
+      fetchMock
+        .mockResolvedValueOnce(json(401, { detail: "Токен истёк" }))
+        .mockImplementationOnce(async () => {
+          // Another tab logged in again while this refresh was on its way.
+          setTokens({ access: "access-7", refresh: "refresh-7" });
+          return json(401, { detail: "Сессия недействительна" });
+        })
+        .mockResolvedValueOnce(json(200, { ok: true }));
+
+      await expect(tab.request("/builds")).resolves.toEqual({ ok: true });
+      expect(getTokens()).toEqual({ access: "access-7", refresh: "refresh-7" });
+      expect(lost).not.toHaveBeenCalled();
+    });
   });
 
   it("does not try to refresh requests sent without auth", async () => {

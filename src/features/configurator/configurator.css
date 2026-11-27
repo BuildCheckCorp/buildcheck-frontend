@@ -176,6 +176,35 @@
   border-color: var(--ink-3);
 }
 
+/* Filled, but there is no current verdict for it: deliberately not green. */
+.slot-node-pending {
+  border-color: var(--ink-3);
+  background: var(--surface);
+  color: var(--ink-2);
+}
+
+.slot-node-dots {
+  font-weight: 800;
+  font-size: 12px;
+  line-height: 0.4;
+  padding-bottom: 6px;
+}
+
+.cfg-total-stale {
+  opacity: 0.6;
+}
+
+.compat-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px 14px;
+}
+
+.issues-stale {
+  opacity: 0.55;
+}
+
 .slot-node-ok {
   border-color: var(--ok);
   background: var(--ok);

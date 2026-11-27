@@ -96,6 +96,22 @@ Notes on behaviour:
   adds the candidate to the existing lines of these categories).
 - When the backend answers "components not found" (`missing_component_ids`), those parts
   are removed from the draft automatically, a toast explains it, and the build is checked again.
+- A compatibility verdict is shown only when it was computed for exactly the current parts
+  (`data-verdict="fresh"`). While a check runs or after it failed the banner is neutral
+  («Проверяем совместимость…» / «Не удалось проверить совместимость» + «Повторить»),
+  `data-compatible` is absent, and filled slots without a known problem are `pending`, not `ok`.
+- Drafts are stored per context: `buildcheck.draft.v2:new` for the anonymous build (`/`,
+  synced between tabs) and `buildcheck.draft.v2:build:<id>` for local edits of a saved build
+  (`/builds/<id>`, not synced, so another tab cannot swap the build under this one). Each
+  tab remembers its active context in `sessionStorage`. The old single key
+  `buildcheck.draft.v1` is migrated on first read.
+- Edits made while a save request is in flight are kept and stay marked as unsaved.
+- Tabs follow each other's session through the `storage` event: a logout elsewhere ends
+  the session here, a login as another user drops cached private data. Token refresh is
+  serialized across tabs with the Web Locks API (`buildcheck-refresh`), and a refresh that
+  lost the rotation race adopts the winner's tokens instead of logging out.
+- External URLs from data (offers, parser errors) become links only through
+  `safeHttpUrl()` (`src/lib/url.ts`): http/https only.
 - «Сохранить» for a guest leads to `/login` and back (`?save=1`), the draft is kept.
   After saving, a public link is created (`POST /api/builds/{id}/share`) and shown.
 - Quantity limits: `ram` up to 4, `storage` up to 6 per line; other categories hold one part.
@@ -130,7 +146,7 @@ Configurator:
 
 | Test id | Element |
 | ------- | ------- |
-| `slot-{category}` | Slot row; `data-status="empty\|ok\|warning\|error"`, `data-highlighted="true"` when its issue is selected |
+| `slot-{category}` | Slot row; `data-status="empty\|pending\|ok\|warning\|error"` (`pending` = filled, no current verdict), `data-highlighted="true"` when its issue is selected |
 | `slot-{category}-pick` | «Выбрать» in an empty slot; «Заменить» in a filled single-part slot; «Добавить ещё» in a filled `ram`/`storage` slot |
 | `slot-{category}-remove` | Remove button of the first line of the slot (further lines: `slot-{category}-remove-{componentId}`) |
 | `slot-{category}-replace-{componentId}` | «Заменить» of one line in `ram`/`storage` |
@@ -139,7 +155,9 @@ Configurator:
 | `picker-search` | Search input of the picker |
 | `picker-only-compatible`, `picker-in-stock` | Picker toggles |
 | `picker-item-{componentId}` | Picker row, click selects; `data-compatible="true\|false"` |
-| `compat-status` | Status banner; `data-compatible="true\|false"` (absent while the build is empty) |
+| `compat-status` | Status banner; `data-verdict="idle\|fresh\|checking\|failed"`; `data-compatible="true\|false"` only when the verdict is `fresh` |
+| `compat-retry` | «Повторить» after a failed check |
+| `discard-changes` | «Отменить»: drop unsaved local edits of a saved build |
 | `issue-{code}` | One compatibility issue; `data-severity`; click highlights its slots |
 | `part-mark-{componentId}` | Conflict mark on a part; `data-severity="error\|warning"` |
 | `price-table` | Price comparison section |

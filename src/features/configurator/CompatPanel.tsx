@@ -1,3 +1,4 @@
+import { errorMessage } from "../../api/client";
 import type { CompatOut, IssueOut } from "../../api/types";
 import { SEVERITY_LABEL } from "../../lib/catalog";
 import { countOf, WORDS } from "../../lib/format";
@@ -18,24 +19,50 @@ export function compatSummary(compat: CompatOut): string {
   return parts.length ? `Несовместимо: ${parts.join(", ")}` : "Несовместимо";
 }
 
+/**
+ * How far the shown compatibility result can be trusted:
+ * - "idle"     — the build is empty, nothing to check;
+ * - "fresh"    — `compat` was computed for exactly the current parts;
+ * - "checking" — a check for the current parts is running (`compat`, if any, is older);
+ * - "failed"   — the check for the current parts failed (`compat`, if any, is older).
+ * Only "fresh" may show a verdict.
+ */
+export type Verdict = "idle" | "fresh" | "checking" | "failed";
+
 interface Props {
   compat: CompatOut | null;
-  loading: boolean;
+  verdict: Verdict;
+  error?: unknown;
+  onRetry?: () => void;
+  /** «Очистить сборку» offered when the check keeps failing. */
+  onClear?: () => void;
   selectedKey: string | null;
   onSelect: (key: string | null) => void;
   /** Read-only pages have nothing to highlight on click. */
   interactive?: boolean;
-  /** The build has parts but there is no result yet (first check running or failed). */
-  hasItems?: boolean;
 }
 
 /** Overall status banner + the list of issues. Clicking an issue highlights its parts. */
-export function CompatPanel({ compat, loading, selectedKey, onSelect, interactive = true, hasItems = false }: Props) {
-  const idleTitle = !hasItems ? "Сборка пока пуста" : loading ? "Проверяем совместимость" : "Проверка не выполнена";
-  const tone = !compat ? "idle" : !compat.compatible ? "err" : compat.warnings_count > 0 ? "warn" : "ok";
-  const icon = tone === "ok" ? "check" : tone === "err" ? "error" : tone === "warn" ? "alert" : "info";
+export function CompatPanel({ compat, verdict, error, onRetry, onClear, selectedKey, onSelect, interactive = true }: Props) {
+  const current = verdict === "fresh" ? compat : null;
+  const tone = !current ? "idle" : !current.compatible ? "err" : current.warnings_count > 0 ? "warn" : "ok";
+  const icon = tone === "ok" ? "check" : tone === "err" ? "error" : tone === "warn" ? "alert" : verdict === "failed" ? "alert" : "info";
+  // Issues of an older result stay readable (dimmed) while a new check runs,
+  // but not after a failed one: nothing says they still apply.
+  const listed = verdict === "fresh" || verdict === "checking" ? compat : null;
   // Errors first, then warnings; the backend order is kept inside each group.
-  const issues = compat ? [...compat.issues].sort((a, b) => Number(a.severity !== "error") - Number(b.severity !== "error")) : [];
+  const issues = listed ? [...listed.issues].sort((a, b) => Number(a.severity !== "error") - Number(b.severity !== "error")) : [];
+
+  const title =
+    verdict === "idle"
+      ? "Сборка пока пуста"
+      : verdict === "checking"
+        ? "Проверяем совместимость…"
+        : verdict === "failed"
+          ? "Не удалось проверить совместимость"
+          : current
+            ? compatSummary(current)
+            : "";
 
   return (
     <section className="panel compat" aria-labelledby="compat-title">
@@ -47,18 +74,43 @@ export function CompatPanel({ compat, loading, selectedKey, onSelect, interactiv
         role="status"
         aria-live="polite"
         data-testid="compat-status"
-        data-compatible={compat ? String(compat.compatible) : undefined}
+        data-verdict={verdict}
+        data-compatible={current ? String(current.compatible) : undefined}
       >
         <Icon name={icon} size={20} />
         <div className="grow">
-          <div className="compat-title">{compat ? compatSummary(compat) : idleTitle}</div>
-          {!compat && !hasItems ? <div className="compat-sub">Выберите детали, и мы сразу проверим, подходят ли они друг к другу.</div> : null}
+          <div className="compat-title">{title}</div>
+          {verdict === "idle" ? (
+            <div className="compat-sub">Выберите детали, и мы сразу проверим, подходят ли они друг к другу.</div>
+          ) : null}
+          {verdict === "failed" ? (
+            <div className="compat-sub">
+              {error !== undefined && error !== null ? `${errorMessage(error)} ` : ""}
+              Отметки на деталях и цены могут не соответствовать текущему набору.
+            </div>
+          ) : null}
         </div>
-        {loading ? <Spinner label="Проверяем совместимость" /> : null}
+        {verdict === "checking" ? <Spinner label="Проверяем совместимость" /> : null}
       </div>
 
+      {verdict === "failed" ? (
+        <div className="compat-actions">
+          {onRetry ? (
+            <button type="button" className="btn" onClick={onRetry} data-testid="compat-retry">
+              <Icon name="refresh" />
+              Повторить
+            </button>
+          ) : null}
+          {onClear ? (
+            <button type="button" className="link-btn" onClick={onClear}>
+              Очистить сборку
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       {issues.length > 0 ? (
-        <ul className="issues">
+        <ul className={`issues${verdict === "fresh" ? "" : " issues-stale"}`} aria-busy={verdict === "checking" || undefined}>
           {issues.map((issue) => {
             const key = issueKey(issue);
             const selected = key === selectedKey;
@@ -98,7 +150,7 @@ export function CompatPanel({ compat, loading, selectedKey, onSelect, interactiv
             );
           })}
         </ul>
-      ) : compat ? (
+      ) : current ? (
         <p className="compat-none">Замечаний нет.</p>
       ) : null}
     </section>

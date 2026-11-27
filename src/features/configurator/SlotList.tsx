@@ -13,6 +13,11 @@ interface Props {
   /** Components by id from the last evaluate response. */
   components: Map<number, ComponentOut>;
   compat: CompatOut | null;
+  /**
+   * `compat` was not computed for the current parts (a check is running or
+   * failed). A part without a known problem is then "pending", never "ok".
+   */
+  stale?: boolean;
   lines: Map<number, PriceLine>;
   highlighted: ReadonlySet<number>;
   onPick: (category: Category, replaceId?: number) => void;
@@ -21,16 +26,18 @@ interface Props {
   readOnly?: boolean;
 }
 
-type SlotStatus = "empty" | "ok" | Severity;
+export type SlotStatus = "empty" | "pending" | "ok" | Severity;
 
-function worst(statuses: (Severity | undefined)[]): SlotStatus {
+/** Status of a filled slot. Without a current result nothing is declared fine. */
+export function slotStatus(statuses: (Severity | undefined)[], stale: boolean): SlotStatus {
   if (statuses.includes("error")) return "error";
   if (statuses.includes("warning")) return "warning";
-  return "ok";
+  return stale ? "pending" : "ok";
 }
 
 const STATUS_TEXT: Record<SlotStatus, string> = {
   empty: "не выбрано",
+  pending: "совместимость ещё не проверена",
   ok: "без замечаний",
   warning: "есть предупреждения",
   error: "есть ошибки совместимости",
@@ -75,6 +82,7 @@ function Node({ status }: { status: SlotStatus }) {
       {status === "ok" ? <Icon name="check" size={12} /> : null}
       {status === "error" ? <Icon name="close" size={12} /> : null}
       {status === "warning" ? <span className="slot-node-bang">!</span> : null}
+      {status === "pending" ? <span className="slot-node-dots">…</span> : null}
     </span>
   );
 }
@@ -89,11 +97,28 @@ export function SlotList(props: Props) {
   );
 }
 
-function Slot({ category, draft, components, compat, lines, highlighted, onPick, onRemove, onQty, readOnly }: Props & { category: Category }) {
+function Slot({
+  category,
+  draft,
+  components,
+  compat,
+  stale = false,
+  lines,
+  highlighted,
+  onPick,
+  onRemove,
+  onQty,
+  readOnly,
+}: Props & { category: Category }) {
   const items = itemsOf(draft, category);
   const multi = isMultiCategory(category);
   const status: SlotStatus =
-    items.length === 0 ? "empty" : worst(items.map((i) => compat?.component_status[String(i.componentId)]));
+    items.length === 0
+      ? "empty"
+      : slotStatus(
+          items.map((i) => compat?.component_status[String(i.componentId)]),
+          stale || compat === null,
+        );
   const isHighlighted = items.some((i) => highlighted.has(i.componentId));
   const label = CATEGORY_LABEL[category];
 

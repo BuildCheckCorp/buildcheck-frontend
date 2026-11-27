@@ -4,7 +4,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react
 
 import { api } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
-import { useDraft } from "../draft/draftStore";
+import { useActiveContext, useDraft } from "../draft/draftStore";
 import { setTheme, useTheme } from "../lib/hooks";
 import { Icon } from "../ui/Icon";
 import { ErrorState, Spinner } from "../ui/States";
@@ -154,19 +154,27 @@ function Header() {
   // /builds/:id is the configurator editing a saved build, not the builds list.
   const editingBuild = /^\/builds\/[^/]+/.test(pathname);
   const partsCount = draft.items.length;
+  // The link leads to whatever this tab is configuring: the new build or a saved one.
+  const context = useActiveContext();
+  const configuratorPath = context === "new" ? "/" : `/builds/${context.slice("build:".length)}`;
   return (
     <header className="header">
       <div className="header-inner">
         <Logo />
         <nav className="nav" aria-label="Основная навигация">
-          <NavLink to="/" end className={({ isActive }) => linkClass(isActive || editingBuild)} data-testid="nav-configurator">
+          <Link
+            to={configuratorPath}
+            className={linkClass(pathname === "/" || editingBuild)}
+            aria-current={pathname === "/" || editingBuild ? "page" : undefined}
+            data-testid="nav-configurator"
+          >
             Конфигуратор
             {partsCount > 0 ? (
               <span className="nav-count" aria-label={`деталей в сборке: ${partsCount}`}>
                 {partsCount}
               </span>
             ) : null}
-          </NavLink>
+          </Link>
           <NavLink to="/catalog" className={navClass} data-testid="nav-catalog">
             Каталог
           </NavLink>

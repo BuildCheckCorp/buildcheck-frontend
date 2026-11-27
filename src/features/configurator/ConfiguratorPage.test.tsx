@@ -2,12 +2,14 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError } from "../../api/client";
+import { Route, Routes } from "react-router-dom";
+
+import { ApiError, setTokens } from "../../api/client";
 import { api } from "../../api/endpoints";
-import type { EvaluationOut } from "../../api/types";
-import { getDraft, resetDraftStoreForTests } from "../../draft/draftStore";
+import type { BuildOut, EvaluationOut, UserOut } from "../../api/types";
+import { buildContext, draftStorageKey, getDraft, readDraft, resetDraftStoreForTests } from "../../draft/draftStore";
 import { CONFLICT_EVALUATION, renderApp } from "../../test/fixtures";
-import { ConfiguratorPage } from "./ConfiguratorPage";
+import { BuildEditorPage, ConfiguratorPage } from "./ConfiguratorPage";
 
 const DRAFT = {
   buildId: null,
@@ -27,8 +29,38 @@ const COMPATIBLE: EvaluationOut = {
 };
 
 function seedDraft(draft: object = DRAFT) {
-  localStorage.setItem("buildcheck.draft.v1", JSON.stringify(draft));
+  localStorage.setItem(draftStorageKey("new"), JSON.stringify(draft));
   resetDraftStoreForTests();
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+const USER: UserOut = { id: 1, email: "user@example.ru", role: "user", created_at: "2026-11-01T10:00:00Z" };
+
+function savedBuild(ramQty: number): BuildOut {
+  return {
+    id: 9,
+    name: "Сохранённая",
+    share_token: "tok-9",
+    created_at: "2026-11-20T10:00:00Z",
+    updated_at: "2026-11-20T10:00:00Z",
+    compat: COMPATIBLE.compat,
+    pricing: COMPATIBLE.pricing,
+    items: COMPATIBLE.items.map((i) => (i.component.category === "ram" ? { ...i, qty: ramQty } : i)),
+  };
+}
+
+function logIn() {
+  setTokens({ access: "access", refresh: "refresh" });
+  vi.spyOn(api, "me").mockResolvedValue(USER);
 }
 
 describe("ConfiguratorPage", () => {
@@ -161,7 +193,98 @@ describe("ConfiguratorPage", () => {
       ],
       expect.any(AbortSignal),
     );
-    expect(screen.queryByText("Не удалось проверить сборку")).not.toBeInTheDocument();
+    expect(screen.queryByText("Не удалось проверить совместимость")).not.toBeInTheDocument();
+  });
+
+  it("never shows an old verdict as current while a new check is running or has failed", async () => {
+    const second = deferred<EvaluationOut>();
+    vi.spyOn(api, "evaluate").mockResolvedValueOnce(COMPATIBLE).mockReturnValueOnce(second.promise);
+    const user = userEvent.setup();
+    renderApp(<ConfiguratorPage />);
+
+    const status = await screen.findByTestId("compat-status");
+    await waitFor(() => expect(status).toHaveAttribute("data-compatible", "true"));
+    expect(status).toHaveTextContent("Все детали совместимы");
+    expect(screen.getByTestId("slot-cpu")).toHaveAttribute("data-status", "ok");
+
+    // Change the build: the green verdict belongs to the previous item list.
+    await user.click(within(screen.getByTestId("slot-ram")).getByRole("button", { name: "Увеличить количество" }));
+    expect(status).not.toHaveAttribute("data-compatible");
+    expect(status).toHaveAttribute("data-verdict", "checking");
+    expect(status).toHaveTextContent("Проверяем совместимость");
+    expect(status).not.toHaveTextContent(/совместимы/i);
+    for (const slot of ["slot-cpu", "slot-motherboard", "slot-ram"]) {
+      expect(screen.getByTestId(slot)).toHaveAttribute("data-status", "pending");
+    }
+
+    // The check for the new item list fails: still no verdict, and a way to retry.
+    await waitFor(() => expect(api.evaluate).toHaveBeenCalledTimes(2));
+    second.reject(new ApiError("Сервис временно недоступен", 503));
+    await waitFor(() => expect(status).toHaveAttribute("data-verdict", "failed"));
+    expect(status).toHaveTextContent("Не удалось проверить совместимость");
+    expect(status).toHaveTextContent("Сервис временно недоступен");
+    expect(status).not.toHaveAttribute("data-compatible");
+    expect(screen.queryByText("Все детали совместимы")).not.toBeInTheDocument();
+    expect(screen.queryByText("Замечаний нет.")).not.toBeInTheDocument();
+    for (const slot of ["slot-cpu", "slot-motherboard", "slot-ram"]) {
+      expect(screen.getByTestId(slot)).toHaveAttribute("data-status", "pending");
+      expect(screen.getByTestId(slot)).toHaveTextContent("совместимость ещё не проверена");
+    }
+    expect(screen.getByTestId("compat-retry")).toBeInTheDocument();
+  });
+
+  it("keeps edits made while a save is in flight", async () => {
+    logIn();
+    seedDraft({});
+    vi.spyOn(api, "evaluate").mockResolvedValue(COMPATIBLE);
+    vi.spyOn(api, "build").mockResolvedValue(savedBuild(2));
+    const pending = deferred<BuildOut>();
+    const update = vi.spyOn(api, "updateBuild").mockReturnValue(pending.promise);
+    const user = userEvent.setup();
+    renderApp(
+      <Routes>
+        <Route path="/builds/:id" element={<BuildEditorPage />} />
+      </Routes>,
+      "/builds/9",
+    );
+
+    const state = await screen.findByTestId("build-state");
+    expect(state).toHaveAttribute("data-dirty", "false");
+    const plus = within(screen.getByTestId("slot-ram")).getByRole("button", { name: "Увеличить количество" });
+    await user.click(plus); // 2 -> 3
+    await waitFor(() => expect(screen.getByTestId("save-build")).toBeEnabled());
+    await user.click(screen.getByTestId("save-build"));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    expect(update.mock.calls[0][1].items).toContainEqual({ component_id: 3, qty: 3 });
+
+    // The user keeps editing while the request is on its way.
+    await user.click(plus); // 3 -> 4
+    pending.resolve(savedBuild(3));
+
+    await screen.findByText(/Сборка сохранена\. Изменения, сделанные во время сохранения/);
+    expect(within(screen.getByTestId("slot-ram")).getByRole("status")).toHaveTextContent("4");
+    expect(screen.getByTestId("build-state")).toHaveAttribute("data-dirty", "true");
+    expect(readDraft(buildContext(9))).toMatchObject({ buildId: 9, dirty: true, shareToken: "tok-9" });
+    expect(readDraft(buildContext(9)).items).toContainEqual({ componentId: 3, category: "ram", qty: 4 });
+    // The newer edit can now be saved.
+    expect(screen.getByTestId("save-build")).toBeEnabled();
+  });
+
+  it("turns a saved guest draft into the draft of the new build", async () => {
+    logIn();
+    vi.spyOn(api, "evaluate").mockResolvedValue(COMPATIBLE);
+    const create = vi.spyOn(api, "createBuild").mockResolvedValue(savedBuild(2));
+    const user = userEvent.setup();
+    renderApp(<ConfiguratorPage />);
+
+    await screen.findByTestId("price-table");
+    await waitFor(() => expect(screen.getByTestId("save-build")).toBeEnabled());
+    await user.click(screen.getByTestId("save-build"));
+
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(readDraft(buildContext(9))).toMatchObject({ buildId: 9, dirty: false, shareToken: "tok-9" }));
+    expect(readDraft("new").items).toEqual([]);
+    expect(localStorage.getItem(draftStorageKey("new"))).toBeNull();
   });
 
   it("tells the backend which line is replaced only for «Заменить» on a memory or storage line", async () => {
@@ -199,7 +322,7 @@ describe("ConfiguratorPage", () => {
     const user = userEvent.setup();
     renderApp(<ConfiguratorPage />);
 
-    await screen.findByText("Не удалось проверить сборку");
+    await screen.findByText("Не удалось проверить совместимость");
     await user.click(screen.getByRole("button", { name: "Повторить" }));
 
     await waitFor(() => expect(screen.getByTestId("compat-status")).toHaveAttribute("data-compatible", "true"));

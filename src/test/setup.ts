@@ -9,6 +9,7 @@ import { clearToastsForTests } from "../ui/toast";
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
   resetDraftStoreForTests();
   clearToastsForTests();
 });
