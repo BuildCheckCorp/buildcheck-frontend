@@ -272,7 +272,17 @@ function SlotLine({ item, first, multi, component, severity, issues, line, onPic
           <button
             type="button"
             className="btn btn-sm btn-ghost btn-icon"
-            onClick={() => onRemove(componentId)}
+            onClick={(event) => {
+              // the button disappears with its line: keep focus in the same slot
+              const slot = event.currentTarget.closest<HTMLElement>(".slot");
+              onRemove(componentId);
+              window.setTimeout(() => {
+                if (document.activeElement && document.activeElement !== document.body) return;
+                const target =
+                  slot?.querySelector<HTMLElement>(`[data-testid="slot-${category}-pick"]`) ?? slot?.querySelector<HTMLElement>("button");
+                target?.focus();
+              }, 0);
+            }}
             data-testid={first ? `slot-${category}-remove` : `slot-${category}-remove-${componentId}`}
             aria-label={`Удалить: ${title ?? CATEGORY_LABEL[category]}`}
             title="Удалить"

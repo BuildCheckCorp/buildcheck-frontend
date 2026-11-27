@@ -44,7 +44,43 @@ function UserMenu() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  // Opened from the keyboard: move focus to the first item (menu button pattern).
+  const [focusFirst, setFocusFirst] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const menuItems = () => Array.from(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+
+  useEffect(() => {
+    if (open && focusFirst) menuItems()[0]?.focus();
+  }, [open, focusFirst]);
+
+  function openMenu(fromKeyboard: boolean) {
+    setFocusFirst(fromKeyboard);
+    setOpen(true);
+  }
+
+  function onMenuKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    if (!open) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") openMenu(true);
+      return;
+    }
+    const items = menuItems();
+    if (items.length === 0) return;
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    const last = items.length - 1;
+    const next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? last
+          : event.key === "ArrowDown"
+            ? (index + 1) % items.length
+            : index <= 0
+              ? last
+              : index - 1;
+    items[next]?.focus();
+  }
   const desktop = window.buildcheckDesktop;
   const location = useLocation();
   // Keep the "return to" target when switching between the login and register pages.
@@ -89,13 +125,21 @@ function UserMenu() {
   }
 
   return (
-    <div className="user-menu" ref={ref}>
+    <div
+      className="user-menu"
+      ref={ref}
+      onKeyDown={onMenuKeyDown}
+      onBlur={(event) => {
+        // Tab out of the menu closes it
+        if (open && !ref.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
+      }}
+    >
       <button
         type="button"
         className="btn btn-ghost"
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+        onClick={(event) => (open ? setOpen(false) : openMenu(event.detail === 0))}
         data-testid="user-menu"
       >
         <Icon name="user" />
@@ -133,6 +177,10 @@ function UserMenu() {
               void logout().then(() => {
                 showToast("Вы вышли из аккаунта", "info");
                 navigate("/");
+                // the menu is gone with the account; keep keyboard focus on the page
+                window.setTimeout(() => {
+                  if (document.activeElement === document.body) document.getElementById("main")?.focus({ preventScroll: true });
+                }, 0);
               });
             }}
           >
@@ -230,8 +278,20 @@ export function AppShell() {
   });
   const location = useLocation();
 
+  const firstRender = useRef(true);
   useEffect(() => {
     window.scrollTo(0, 0);
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    // After a navigation the element that had focus (a form, a dialog button)
+    // is often gone; start keyboard users at the page content, not at <body>.
+    const timer = window.setTimeout(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body) document.getElementById("main")?.focus({ preventScroll: true });
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [location.pathname]);
 
   const down = health.isError;

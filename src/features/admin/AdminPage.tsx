@@ -20,13 +20,35 @@ export default function AdminPage() {
   const [params, setParams] = useSearchParams();
   const raw = params.get("tab");
   const active: TabId = TABS.some((t) => t.id === raw) ? (raw as TabId) : "prices";
+  const select = (id: TabId) => setParams(id === "prices" ? {} : { tab: id });
+
+  // WAI-ARIA tabs: only the active tab is a Tab stop; arrows, Home and End move
+  // between tabs and activate them.
+  function onTabKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    const index = TABS.findIndex((t) => t.id === active);
+    const last = TABS.length - 1;
+    const next =
+      event.key === "ArrowRight"
+        ? (index + 1) % TABS.length
+        : event.key === "ArrowLeft"
+          ? (index - 1 + TABS.length) % TABS.length
+          : event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? last
+              : null;
+    if (next === null) return;
+    event.preventDefault();
+    select(TABS[next].id);
+    document.getElementById(`admin-tab-${TABS[next].id}`)?.focus();
+  }
 
   return (
     <div className="page">
       <div className="page-head">
         <h1>Управление</h1>
       </div>
-      <div className="tabs" role="tablist" aria-label="Разделы управления">
+      <div className="tabs" role="tablist" aria-label="Разделы управления" onKeyDown={onTabKeyDown}>
         {TABS.map((tab) => (
           <button
             key={tab.id}
@@ -35,8 +57,9 @@ export default function AdminPage() {
             id={`admin-tab-${tab.id}`}
             aria-selected={active === tab.id}
             aria-controls="admin-panel"
+            tabIndex={active === tab.id ? 0 : -1}
             className="tab"
-            onClick={() => setParams(tab.id === "prices" ? {} : { tab: tab.id })}
+            onClick={() => select(tab.id)}
             data-testid={`admin-tab-${tab.id}`}
           >
             {tab.label}

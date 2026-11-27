@@ -6,6 +6,24 @@ import { Icon } from "./Icon";
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/**
+ * Give focus back to the element that opened a dialog. Choosing a part
+ * re-renders the slot, so the opener may be gone by then: fall back to its
+ * replacement (same data-testid), then to the page content, never to <body>.
+ */
+function restoreFocus(opener: HTMLElement | null): void {
+  if (opener?.isConnected) {
+    opener.focus();
+    return;
+  }
+  const testId = opener?.dataset.testid;
+  window.setTimeout(() => {
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const replacement = testId ? document.querySelector<HTMLElement>(`[data-testid="${CSS.escape(testId)}"]`) : null;
+    (replacement ?? document.getElementById("main"))?.focus({ preventScroll: Boolean(!replacement) });
+  }, 0);
+}
+
 interface DialogProps {
   title: ReactNode;
   onClose: () => void;
@@ -38,7 +56,7 @@ export function Dialog({ title, subtitle, onClose, children, footer, variant = "
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = previousOverflow;
-      opener?.focus?.();
+      restoreFocus(opener);
     };
   }, []);
 
