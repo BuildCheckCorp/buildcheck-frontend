@@ -60,8 +60,11 @@ describe("PriceImport", () => {
     await user.selectOptions(screen.getByTestId("import-store"), "ozon");
     expect(submit).toBeDisabled();
 
+    // Our own Russian texts instead of the browser's native file-input wording.
+    expect(screen.getByTestId("import-file-name")).toHaveTextContent("Файл не выбран");
     const file = csv();
     await user.upload(screen.getByTestId("import-file"), file);
+    expect(screen.getByTestId("import-file-name")).toHaveTextContent("prices.csv");
     expect(submit).toBeEnabled();
 
     await user.selectOptions(screen.getByTestId("import-store"), "");

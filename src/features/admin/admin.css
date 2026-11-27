@@ -65,6 +65,10 @@
 }
 
 .adm-file {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   height: 32px;
   width: 100%;
   min-width: 0;
@@ -72,18 +76,51 @@
   border: 1px solid var(--line);
   border-radius: var(--r-1);
   background: var(--surface);
+  cursor: pointer;
 }
 
-.adm-file::file-selector-button {
+.adm-file:hover {
+  border-color: var(--ink-3);
+}
+
+.adm-file:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.adm-file-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Hidden visually, but still the real, focusable control; a click anywhere
+   on the surrounding label activates it. */
+.adm-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.adm-file-btn {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
   height: 24px;
-  margin-right: 10px;
   padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: 3px;
   background: var(--surface-2);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
+  font-weight: 550;
+}
+
+.adm-file-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .adm-import-help {

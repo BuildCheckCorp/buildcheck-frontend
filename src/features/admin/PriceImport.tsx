@@ -77,17 +77,28 @@ export function PriceImport({ onOpenRun }: Props) {
           </select>
         </div>
         <div className="field grow">
-          <label htmlFor="import-file">Файл с ценами</label>
-          <input
-            id="import-file"
-            ref={fileInput}
-            className="adm-file"
-            type="file"
-            accept=".csv,.xml,.yml"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            disabled={upload.isPending}
-            data-testid="import-file"
-          />
+          <span className="field-label" id="import-file-label">
+            Файл с ценами
+          </span>
+          {/* The native control prints its texts in the browser's language, so it is
+              visually hidden (still focusable) behind our own Russian button and file name. */}
+          <label className={`adm-file${upload.isPending ? " adm-file-disabled" : ""}`}>
+            <input
+              id="import-file"
+              ref={fileInput}
+              className="adm-file-input"
+              type="file"
+              accept=".csv,.xml,.yml"
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              disabled={upload.isPending}
+              aria-labelledby="import-file-label import-file-name"
+              data-testid="import-file"
+            />
+            <span className="adm-file-btn">Выбрать файл</span>
+            <span className={`adm-file-name${file ? "" : " faint"}`} id="import-file-name" data-testid="import-file-name">
+              {file ? file.name : "Файл не выбран"}
+            </span>
+          </label>
         </div>
         <button type="submit" className="btn btn-primary" disabled={!ready || upload.isPending} data-testid="import-submit">
           {upload.isPending ? <Spinner label="Загружаем файл" /> : <Icon name="plus" />}
