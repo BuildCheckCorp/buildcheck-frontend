@@ -180,6 +180,8 @@ function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
 
 export interface ApiClient {
   request<T>(path: string, options?: RequestOptions): Promise<T>;
+  /** Same as `request`, for an endpoint that answers with a file. */
+  requestBlob(path: string, options?: RequestOptions): Promise<Blob>;
   /** Called when the refresh token is rejected and the user has to log in again. */
   onSessionLost(listener: Listener): () => void;
 }
@@ -257,7 +259,8 @@ export function createApiClient({ rotationGraceMs = 300 }: ApiClientOptions = {}
     return refreshInFlight;
   }
 
-  async function clientRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  /** A successful response (token attached and refreshed as needed); ApiError otherwise. */
+  async function okResponse(path: string, options: RequestOptions): Promise<Response> {
     const useAuth = options.auth !== false;
     const tokens = useAuth ? getTokens() : null;
     let response = await send(path, options, tokens?.access ?? null);
@@ -269,13 +272,24 @@ export function createApiClient({ rotationGraceMs = 300 }: ApiClientOptions = {}
     }
 
     if (!response.ok) throw await toApiError(response);
+    return response;
+  }
+
+  async function clientRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+    const response = await okResponse(path, options);
     if (response.status === 204 || response.status === 205) return undefined as T;
     const text = await response.text();
     return (text ? JSON.parse(text) : undefined) as T;
   }
 
+  async function clientRequestBlob(path: string, options: RequestOptions = {}): Promise<Blob> {
+    const response = await okResponse(path, options);
+    return response.blob();
+  }
+
   return {
     request: clientRequest,
+    requestBlob: clientRequestBlob,
     onSessionLost(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -288,6 +302,10 @@ const defaultClient = createApiClient();
 
 export function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   return defaultClient.request<T>(path, options);
+}
+
+export function requestBlob(path: string, options: RequestOptions = {}): Promise<Blob> {
+  return defaultClient.requestBlob(path, options);
 }
 
 /** Called when the refresh token is rejected and the user has to log in again. */

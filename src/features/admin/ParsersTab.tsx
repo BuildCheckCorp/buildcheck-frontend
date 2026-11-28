@@ -13,6 +13,7 @@ import { showToast } from "../../ui/toast";
 import { CatalogImport } from "./CatalogImport";
 import { PriceImport } from "./PriceImport";
 import { RunBadge, RunErrorList } from "./RunParts";
+import { Snapshots } from "./Snapshots";
 
 const ACTIVE_POLL_MS = 2000;
 const IDLE_POLL_MS = 30_000;
@@ -86,6 +87,8 @@ export function ParsersTab() {
       <PriceImport onOpenRun={setOpenRunId} />
 
       <RunsJournal live={anyActive} onOpen={setOpenRunId} />
+
+      <Snapshots />
       {openRunId !== null ? <RunDetail id={openRunId} onClose={() => setOpenRunId(null)} /> : null}
     </div>
   );

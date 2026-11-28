@@ -85,6 +85,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/parsers/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Snapshots
+         * @description Unexpected store responses (429, captcha, anti-bot page, HTTP error, unparsable page),
+         *     the most recently seen first. The same problem is saved once; `count` says how often it
+         *     occurred. Empty when snapshots are turned off (PARSER_SNAPSHOT_DIR).
+         */
+        get: operations["list_snapshots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/parsers/snapshots/{snapshot_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Snapshot
+         * @description Delete a snapshot; the next occurrence of the same problem is saved again.
+         */
+        delete: operations["delete_snapshot"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/parsers/snapshots/{snapshot_id}/html": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Snapshot
+         * @description The saved page, as a file to download (never rendered on this site).
+         */
+        get: operations["download_snapshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/parsers/status": {
         parameters: {
             query?: never;
@@ -1151,6 +1213,77 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * SnapshotOut
+         * @description An unexpected store response saved as an HTML file (one per kind of problem).
+         */
+        SnapshotOut: {
+            /**
+             * Count
+             * @description How many times the same problem occurred
+             */
+            count: number;
+            /**
+             * Final Url
+             * @description Address after redirects
+             */
+            final_url: string;
+            /**
+             * First Seen
+             * Format: date-time
+             */
+            first_seen: string;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "rate_limit" | "blocked" | "http_error" | "parse_error" | "empty";
+            /** Kind Label */
+            kind_label: string;
+            /** Last Run Id */
+            last_run_id: number | null;
+            /**
+             * Last Seen
+             * Format: date-time
+             */
+            last_seen: string;
+            /** Message */
+            message: string;
+            /**
+             * Run Id
+             * @description Run in which it was first seen
+             */
+            run_id: number | null;
+            /**
+             * Size
+             * @description Size of the saved file, bytes
+             */
+            size: number;
+            /**
+             * Status
+             * @description HTTP status of the response
+             */
+            status: number | null;
+            /**
+             * Store
+             * @enum {string}
+             */
+            store: "dns" | "citilink" | "regard";
+            /**
+             * Title
+             * @description <title> of the page
+             */
+            title: string;
+            /** Truncated */
+            truncated: boolean;
+            /**
+             * Url
+             * @description Address the parser requested
+             */
+            url: string;
+        };
         /** SpecFacet */
         SpecFacet: {
             /** Key */
@@ -1346,6 +1479,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ParserRunDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_snapshots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SnapshotOut"][];
+                };
+            };
+        };
+    };
+    delete_snapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                snapshot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_snapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                snapshot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The page as the store sent it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": unknown;
                 };
             };
             /** @description Validation Error */

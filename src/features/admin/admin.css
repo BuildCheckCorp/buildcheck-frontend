@@ -242,3 +242,25 @@
   gap: 3px 12px;
 }
 
+/* Unexpected store responses */
+.adm-snap-help {
+  margin: 0 0 10px;
+  max-width: 80ch;
+}
+
+.adm-snaps td {
+  vertical-align: top;
+}
+
+.adm-snap-msg,
+.adm-snap-title {
+  font-size: 0.93rem;
+  overflow-wrap: anywhere;
+}
+
+.adm-snap-actions {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+

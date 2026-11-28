@@ -1,6 +1,6 @@
 // One function per backend endpoint. Request/response shapes come from the
 // generated OpenAPI types only.
-import { request } from "./client";
+import { request, requestBlob } from "./client";
 import type { components, operations } from "./schema";
 import type {
   AuthOut,
@@ -23,6 +23,7 @@ import type {
   RuleUpdateIn,
   ShareOut,
   SharedBuildOut,
+  SnapshotOut,
   Store,
   StoreStatus,
   UserOut,
@@ -84,6 +85,12 @@ export const api = {
     body.append("file", file, file.name);
     return request<ParserRunDetail>("/admin/prices/import", { method: "POST", body });
   },
+  /** Unexpected store responses saved by the parsers (one per kind of problem), newest first. */
+  snapshots: (signal?: AbortSignal) => request<SnapshotOut[]>("/admin/parsers/snapshots", { signal }),
+  /** The saved page as the store sent it (an HTML file). */
+  snapshotHtml: (id: string) => requestBlob(`/admin/parsers/snapshots/${encodeURIComponent(id)}/html`),
+  deleteSnapshot: (id: string) =>
+    request<void>(`/admin/parsers/snapshots/${encodeURIComponent(id)}`, { method: "DELETE" }),
   rules: (signal?: AbortSignal) => request<RuleOut[]>("/admin/rules", { signal }),
   updateRule: (code: string, body: RuleUpdateIn) =>
     request<RuleOut>(`/admin/rules/${encodeURIComponent(code)}`, { method: "PATCH", body }),
