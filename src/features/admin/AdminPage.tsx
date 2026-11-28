@@ -4,13 +4,11 @@ import { useSearchParams } from "react-router-dom";
 import { useDocumentTitle } from "../../lib/hooks";
 import { ParsersTab } from "./ParsersTab";
 import { RulesTab } from "./RulesTab";
-import { SellersTab } from "./SellersTab";
 import "./admin.css";
 
 const TABS = [
   { id: "prices", label: "Обновление цен" },
   { id: "rules", label: "Правила совместимости" },
-  { id: "sellers", label: "Доверенные продавцы Ozon" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -67,7 +65,7 @@ export default function AdminPage() {
         ))}
       </div>
       <div role="tabpanel" id="admin-panel" aria-labelledby={`admin-tab-${active}`}>
-        {active === "prices" ? <ParsersTab /> : active === "rules" ? <RulesTab /> : <SellersTab />}
+        {active === "prices" ? <ParsersTab /> : <RulesTab />}
       </div>
     </div>
   );

@@ -64,12 +64,12 @@ export function isCategory(value: unknown): value is Category {
   return typeof value === "string" && (CATEGORIES as readonly string[]).includes(value);
 }
 
-export const STORES: readonly Store[] = ["dns", "citilink", "ozon"];
+export const STORES: readonly Store[] = ["dns", "citilink", "regard"];
 
 export const STORE_LABEL: Record<Store, string> = {
   dns: "DNS",
   citilink: "Ситилинк",
-  ozon: "Ozon",
+  regard: "Регард",
 };
 
 export const SEVERITY_LABEL: Record<Severity, string> = {

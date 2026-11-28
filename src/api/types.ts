@@ -39,7 +39,6 @@ export type RunStatus = S["ParserRunOut"]["status"];
 export type RunTrigger = S["ParserRunOut"]["trigger"];
 export type RuleOut = S["RuleOut"];
 export type RuleUpdateIn = S["RuleUpdateIn"];
-export type TrustedSellerOut = S["TrustedSellerOut"];
 export type HealthOut = S["HealthOut"];
 
 export type ComponentSort = "price_asc" | "price_desc" | "name";

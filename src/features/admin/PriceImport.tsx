@@ -23,8 +23,8 @@ interface Props {
 }
 
 /**
- * «Загрузка цен из файла»: the way to load DNS / Ozon prices, whose sites do
- * not allow automated collection. The backend answers with the finished run.
+ * «Загрузка цен из файла»: the way to load prices of a store whose site does
+ * not allow automated collection (DNS). The backend answers with the finished run.
  */
 export function PriceImport({ onOpenRun }: Props) {
   const queryClient = useQueryClient();
@@ -109,11 +109,11 @@ export function PriceImport({ onOpenRun }: Props) {
       <div className="adm-import-help muted">
         <p>
           Подходит CSV-таблица с заголовком или YML-фид. Колонки CSV: артикул (mpn), бренд, модель, название, цена
-          (обязательно), наличие, ссылка, продавец. Размер файла до 10 МБ.
+          (обязательно), наличие, ссылка, состояние. Размер файла до 10 МБ.
         </p>
         <p>
-          Строки сопоставляются с каталогом по артикулу производителя, а если его нет, по бренду и модели. Для Ozon
-          принимаются только новые товары от доверенных продавцов.
+          Строки сопоставляются с каталогом по артикулу производителя, а если его нет, по бренду и модели. Б/у и
+          уценённые товары пропускаются.
         </p>
         <p>Загрузка предназначена для прайс-листов, полученных от самого магазина или от лицензированного поставщика данных.</p>
       </div>

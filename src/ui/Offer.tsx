@@ -8,11 +8,11 @@ import { Icon } from "./Icon";
 interface OfferCellProps {
   offer: OfferOut | undefined;
   qty?: number;
-  /** Hide the date/seller line (compact catalogue rows). */
+  /** Hide the update date (compact catalogue rows). */
   compact?: boolean;
 }
 
-/** One store's offer: price link, stock state, update date, Ozon seller. */
+/** One store's offer: price link, stock state, update date. */
 export function OfferCell({ offer, qty = 1, compact }: OfferCellProps) {
   if (!offer) {
     return (
@@ -50,18 +50,11 @@ export function OfferCell({ offer, qty = 1, compact }: OfferCellProps) {
       )}
       {!offer.in_stock ? <span className="badge">нет в наличии</span> : null}
       {compact ? null : (
-        <>
-          <span className="offer-meta">
-            <time dateTime={offer.updated_at} title={`Обновлено ${formatDateTime(offer.updated_at)}`}>
-              {formatRelativeDateTime(offer.updated_at)}
-            </time>
-          </span>
-          {offer.seller ? (
-            <span className="offer-seller" title={`Продавец: ${offer.seller}`}>
-              {offer.seller}
-            </span>
-          ) : null}
-        </>
+        <span className="offer-meta">
+          <time dateTime={offer.updated_at} title={`Обновлено ${formatDateTime(offer.updated_at)}`}>
+            {formatRelativeDateTime(offer.updated_at)}
+          </time>
+        </span>
       )}
     </span>
   );

@@ -28,7 +28,7 @@ function importRun(overrides: Partial<ParserRunDetail> = {}): ParserRunDetail {
 function problems(count: number): ParserRunDetail["errors"] {
   return Array.from({ length: count }, (_, i) => ({
     id: i + 1,
-    message: i === 1 ? "предложение 2: продавец не входит в список доверенных: Shop" : `строка ${i + 5}: товара нет в каталоге: Деталь ${i + 1}`,
+    message: i === 1 ? "предложение 2: товар не новый" : `строка ${i + 5}: товара нет в каталоге: Деталь ${i + 1}`,
     url: null,
     created_at: "2026-11-27T10:00:01Z",
   }));
@@ -57,7 +57,7 @@ describe("PriceImport", () => {
     expect(submit).toBeDisabled();
     expect(screen.getByTestId("import-file")).toHaveAttribute("accept", ".csv,.xml,.yml");
 
-    await user.selectOptions(screen.getByTestId("import-store"), "ozon");
+    await user.selectOptions(screen.getByTestId("import-store"), "regard");
     expect(submit).toBeDisabled();
 
     // Our own Russian texts instead of the browser's native file-input wording.
@@ -105,11 +105,11 @@ describe("PriceImport", () => {
 
   it("renders a partial result with its problems, the first 20 inline", async () => {
     vi.spyOn(api, "importPrices").mockResolvedValue(
-      importRun({ status: "partial", store: "ozon", items_processed: 40, errors_count: 25, errors: problems(25) }),
+      importRun({ status: "partial", store: "regard", items_processed: 40, errors_count: 25, errors: problems(25) }),
     );
     const user = userEvent.setup();
     const { onOpenRun } = renderImport();
-    await user.selectOptions(screen.getByTestId("import-store"), "ozon");
+    await user.selectOptions(screen.getByTestId("import-store"), "regard");
     await user.upload(screen.getByTestId("import-file"), csv());
     await user.click(screen.getByTestId("import-submit"));
 
@@ -119,7 +119,7 @@ describe("PriceImport", () => {
     expect(result).toHaveTextContent("Обновлено цен: 40");
     expect(result).toHaveTextContent("Строк с проблемами: 25");
     expect(within(result).getByText("строка 5: товара нет в каталоге: Деталь 1")).toBeInTheDocument();
-    expect(within(result).getByText("предложение 2: продавец не входит в список доверенных: Shop")).toBeInTheDocument();
+    expect(within(result).getByText("предложение 2: товар не новый")).toBeInTheDocument();
     expect(within(result).getAllByRole("listitem")).toHaveLength(20);
     expect(within(result).queryByText(/Деталь 25/)).not.toBeInTheDocument();
 
@@ -150,9 +150,9 @@ describe("PriceImport", () => {
   it("explains the accepted formats and the intended source of the files", () => {
     renderImport();
     const help = screen.getByText(/CSV-таблица с заголовком или YML-фид/).parentElement as HTMLElement;
-    expect(help).toHaveTextContent("артикул (mpn), бренд, модель, название, цена (обязательно), наличие, ссылка, продавец");
+    expect(help).toHaveTextContent("артикул (mpn), бренд, модель, название, цена (обязательно), наличие, ссылка, состояние");
     expect(help).toHaveTextContent("по артикулу производителя, а если его нет, по бренду и модели");
-    expect(help).toHaveTextContent("Для Ozon принимаются только новые товары от доверенных продавцов");
+    expect(help).toHaveTextContent("Б/у и уценённые товары пропускаются");
     expect(help).toHaveTextContent("от самого магазина или от лицензированного поставщика данных");
   });
 

@@ -165,41 +165,6 @@ export interface paths {
         patch: operations["update_rule"];
         trace?: never;
     };
-    "/api/admin/trusted-sellers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Trusted Sellers */
-        get: operations["list_trusted_sellers"];
-        put?: never;
-        /** Add Trusted Seller */
-        post: operations["add_trusted_seller"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/trusted-sellers/{seller_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove Trusted Seller */
-        delete: operations["remove_trusted_seller"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -636,7 +601,7 @@ export interface components {
              * @description Store the prices belong to
              * @enum {string}
              */
-            store: "dns" | "citilink" | "ozon";
+            store: "dns" | "citilink" | "regard";
         };
         /** BuildCreateIn */
         BuildCreateIn: {
@@ -767,7 +732,7 @@ export interface components {
              */
             min_price: number | null;
             /** Min Price Store */
-            min_price_store: ("dns" | "citilink" | "ozon") | null;
+            min_price_store: ("dns" | "citilink" | "regard") | null;
             /** Model */
             model: string;
             /** Mpn */
@@ -874,13 +839,11 @@ export interface components {
             is_demo: boolean;
             /** Price */
             price: number;
-            /** Seller */
-            seller?: string | null;
             /**
              * Store
              * @enum {string}
              */
-            store: "dns" | "citilink" | "ozon";
+            store: "dns" | "citilink" | "regard";
             /**
              * Updated At
              * Format: date-time
@@ -931,7 +894,7 @@ export interface components {
              * Store
              * @enum {string}
              */
-            store: "dns" | "citilink" | "ozon";
+            store: "dns" | "citilink" | "regard";
             /**
              * Trigger
              * @enum {string}
@@ -964,7 +927,7 @@ export interface components {
              * Store
              * @enum {string}
              */
-            store: "dns" | "citilink" | "ozon";
+            store: "dns" | "citilink" | "regard";
             /**
              * Trigger
              * @enum {string}
@@ -1011,7 +974,7 @@ export interface components {
              * Best Single Store
              * @description Cheapest store that has the whole build
              */
-            best_single_store: ("dns" | "citilink" | "ozon") | null;
+            best_single_store: ("dns" | "citilink" | "regard") | null;
             /** Has Demo Prices */
             has_demo_prices: boolean;
             /** Lines */
@@ -1162,7 +1125,7 @@ export interface components {
              * Store
              * @description One store, or null for all stores
              */
-            store?: ("dns" | "citilink" | "ozon") | null;
+            store?: ("dns" | "citilink" | "regard") | null;
         };
         /** ShareOut */
         ShareOut: {
@@ -1212,7 +1175,7 @@ export interface components {
              * Store
              * @enum {string}
              */
-            store: "dns" | "citilink" | "ozon";
+            store: "dns" | "citilink" | "regard";
         };
         /** StoreTotal */
         StoreTotal: {
@@ -1229,29 +1192,12 @@ export interface components {
              * Store
              * @enum {string}
              */
-            store: "dns" | "citilink" | "ozon";
+            store: "dns" | "citilink" | "regard";
             /**
              * Total
              * @description Sum of the parts this store has in stock
              */
             total: number;
-        };
-        /** TrustedSellerIn */
-        TrustedSellerIn: {
-            /** Name */
-            name: string;
-        };
-        /** TrustedSellerOut */
-        TrustedSellerOut: {
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Id */
-            id: number;
-            /** Name */
-            name: string;
         };
         /** UserOut */
         UserOut: {
@@ -1351,7 +1297,7 @@ export interface operations {
     list_parser_runs: {
         parameters: {
             query?: {
-                store?: ("dns" | "citilink" | "ozon") | null;
+                store?: ("dns" | "citilink" | "regard") | null;
                 status?: ("queued" | "running" | "success" | "partial" | "failed") | null;
                 page?: number;
                 page_size?: number;
@@ -1509,88 +1455,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RuleOut"];
                 };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_trusted_sellers: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrustedSellerOut"][];
-                };
-            };
-        };
-    };
-    add_trusted_seller: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TrustedSellerIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrustedSellerOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    remove_trusted_seller: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                seller_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Validation Error */
             422: {

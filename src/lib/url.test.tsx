@@ -38,7 +38,7 @@ describe("safeHttpUrl", () => {
 
 describe("external URLs in the UI", () => {
   it("does not turn a javascript: offer URL into a link, but still shows the price", () => {
-    render(<OfferCell offer={offer("ozon", 17890, { url: "javascript:alert(document.cookie)" })} />);
+    render(<OfferCell offer={offer("regard", 17890, { url: "javascript:alert(document.cookie)" })} />);
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(document.querySelector("[href]")).toBeNull();
     expect(screen.getByText(/17\s890\s₽/)).toBeInTheDocument();

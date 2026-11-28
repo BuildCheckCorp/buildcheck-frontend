@@ -1,7 +1,7 @@
 # buildcheck-frontend
 
 Web UI of **BuildCheck**, a PC configurator for the Russian market: it checks that the
-chosen parts are compatible and compares their prices in DNS, Citilink and Ozon.
+chosen parts are compatible and compares their prices in DNS, Citilink and Regard.
 
 React 18 + TypeScript (strict) + Vite. The same static build is served by nginx and is
 loaded by the Electron client from `buildcheck-desktop`. All user-visible text is Russian;
@@ -82,7 +82,7 @@ src/
     catalog/               catalogue page, filters, detail drawer
     builds/                saved builds list, public build page
     auth/                  login, register, profile
-    admin/                 price updates, compatibility rules, trusted Ozon sellers
+    admin/                 price updates and price import, compatibility rules
   pages/                   privacy policy, 404
   styles/app.css           design tokens (light/dark), base elements, shared primitives
   test/                    vitest setup and typed fixtures
@@ -199,12 +199,11 @@ Other screens:
 | `build-row-{id}` | Row in «Мои сборки» |
 | `catalog-category-{category}`, `catalog-search`, `catalog-sort`, `catalog-in-stock`, `catalog-price-min`, `catalog-price-max`, `catalog-total` | Catalogue controls |
 | `catalog-item-{componentId}`, `add-to-build-{componentId}`, `component-drawer` | Catalogue rows, «В сборку», detail drawer |
-| `admin-tab-prices`, `admin-tab-rules`, `admin-tab-sellers` | Admin tabs |
+| `admin-tab-prices`, `admin-tab-rules` | Admin tabs |
 | `admin-store-{store}`, `admin-run-all`, `admin-run-{store}`, `admin-runs`, `admin-runs-status`, `admin-run-detail` | Price updates |
 | `import-store`, `import-file`, `import-submit`, `import-result` (`data-status="success\|partial\|failed"`), `import-updated`, `import-problems`, `import-show-all`, `import-error` | Price import from a file (`POST /api/admin/prices/import`, multipart) |
 | `admin-store-{store}-trigger` | How the last run of a store was started (по расписанию / вручную / из файла) |
 | `admin-rules`, `rule-{code}`, `rule-{code}-severity`, `rule-{code}-enabled`, `rule-{code}-reset`, `param-{code}-{param}` | Compatibility rules |
-| `admin-sellers`, `seller-name`, `seller-add` | Trusted sellers |
 | `not-found` | 404 page |
 
 ## Tests

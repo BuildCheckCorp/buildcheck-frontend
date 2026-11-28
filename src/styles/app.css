@@ -982,15 +982,6 @@ a.offer-price:hover {
   white-space: nowrap;
 }
 
-.offer-seller {
-  max-width: 180px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--ink-3);
-  font-size: 0.86rem;
-}
-
 .offer-out .offer-price {
   color: var(--ink-3);
   font-weight: 450;

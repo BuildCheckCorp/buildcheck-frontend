@@ -492,7 +492,7 @@ function Configurator({ context }: { context: DraftContext }) {
           <div className="panel">
             <EmptyState title="Здесь появится сравнение цен" compact>
               <p>
-                Добавьте детали в сборку: покажем цены в DNS, Ситилинке и Ozon и посчитаем минимальную стоимость. Можно
+                Добавьте детали в сборку: покажем цены в DNS, Ситилинке и Регарде и посчитаем минимальную стоимость. Можно
                 начать и с <Link to="/catalog">каталога</Link>.
               </p>
             </EmptyState>

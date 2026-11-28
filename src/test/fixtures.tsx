@@ -14,7 +14,6 @@ export function offer(store: Store, price: number, extra: Partial<OfferOut> = {}
     price,
     in_stock: true,
     url: `https://shop.example/${store}/${price}`,
-    seller: null,
     is_demo: false,
     updated_at: new Date().toISOString(),
     ...extra,
@@ -30,9 +29,9 @@ export const CPU: ComponentOut = {
   mpn: "100-100000593WOF",
   specs: { socket: "AM5", tdp: 105, mem_type: ["DDR5"], cores: 6, threads: 12, igpu: true, cooler_included: false },
   is_demo: false,
-  offers: [offer("dns", 18499), offer("citilink", 18990), offer("ozon", 17890, { seller: "Ozon" })],
+  offers: [offer("dns", 18499), offer("citilink", 18990), offer("regard", 17890)],
   min_price: 17890,
-  min_price_store: "ozon",
+  min_price_store: "regard",
 };
 
 export const MOTHERBOARD: ComponentOut = {
@@ -80,7 +79,7 @@ export const PRICING: PricingOut = {
   stores: [
     { store: "dns", total: 31498, available_count: 2, missing_count: 1, complete: false },
     { store: "citilink", total: 38970, available_count: 2, missing_count: 1, complete: false },
-    { store: "ozon", total: 17890, available_count: 1, missing_count: 2, complete: false },
+    { store: "regard", total: 17890, available_count: 1, missing_count: 2, complete: false },
   ],
   min_total: 50869,
   min_total_complete: true,

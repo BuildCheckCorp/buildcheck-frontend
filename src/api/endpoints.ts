@@ -25,7 +25,6 @@ import type {
   SharedBuildOut,
   Store,
   StoreStatus,
-  TrustedSellerOut,
   UserOut,
 } from "./types";
 
@@ -88,8 +87,4 @@ export const api = {
   rules: (signal?: AbortSignal) => request<RuleOut[]>("/admin/rules", { signal }),
   updateRule: (code: string, body: RuleUpdateIn) =>
     request<RuleOut>(`/admin/rules/${encodeURIComponent(code)}`, { method: "PATCH", body }),
-  trustedSellers: (signal?: AbortSignal) => request<TrustedSellerOut[]>("/admin/trusted-sellers", { signal }),
-  addTrustedSeller: (body: S["TrustedSellerIn"]) =>
-    request<TrustedSellerOut>("/admin/trusted-sellers", { method: "POST", body }),
-  removeTrustedSeller: (id: number) => request<void>(`/admin/trusted-sellers/${id}`, { method: "DELETE" }),
 };

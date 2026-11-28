@@ -242,16 +242,3 @@
   gap: 3px 12px;
 }
 
-.adm-sellers {
-  display: grid;
-  gap: 14px;
-  max-width: 760px;
-}
-
-.adm-sellers .table td {
-  vertical-align: middle;
-}
-
-.adm-sellers form .input {
-  max-width: 380px;
-}

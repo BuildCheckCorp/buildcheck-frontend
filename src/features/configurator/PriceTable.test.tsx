@@ -11,11 +11,11 @@ describe("PriceTable", () => {
   it("highlights the best offer of each row", () => {
     render(<PriceTable pricing={PRICING} />);
 
-    const best = screen.getByTestId("price-cell-1-ozon");
+    const best = screen.getByTestId("price-cell-1-regard");
     expect(best).toHaveAttribute("data-best", "true");
     expect(best).toHaveTextContent("лучшая цена");
     expect(plain(best.textContent)).toContain("17 890 ₽");
-    expect(best).toHaveTextContent("Ozon"); // seller name
+    expect(screen.getByRole("columnheader", { name: /Регард/ })).toBeInTheDocument();
 
     expect(screen.getByTestId("price-cell-1-dns")).not.toHaveAttribute("data-best");
     expect(screen.getByTestId("price-cell-1-citilink")).not.toHaveAttribute("data-best");
@@ -36,7 +36,7 @@ describe("PriceTable", () => {
     render(<PriceTable pricing={PRICING} />);
 
     expect(screen.getByTestId("price-cell-2-citilink")).toHaveTextContent("нет в наличии");
-    expect(screen.getByTestId("price-cell-2-ozon")).toHaveTextContent("нет предложений");
+    expect(screen.getByTestId("price-cell-2-regard")).toHaveTextContent("нет предложений");
 
     const ram = screen.getByTestId("price-cell-3-citilink");
     expect(ram).not.toHaveTextContent("демо");
@@ -52,7 +52,7 @@ describe("PriceTable", () => {
     const dns = screen.getByTestId("store-total-dns");
     expect(plain(dns.textContent)).toContain("31 498 ₽");
     expect(plain(dns.textContent)).toContain("нет 1 позиции");
-    expect(plain(screen.getByTestId("store-total-ozon").textContent)).toContain("нет 2 позиций");
+    expect(plain(screen.getByTestId("store-total-regard").textContent)).toContain("нет 2 позиций");
 
     expect(plain(screen.getByTestId("min-total").textContent)).toBe("50 869 ₽");
     expect(screen.getByTestId("best-single-store")).toHaveTextContent("Ни в одном магазине нет всех деталей");
