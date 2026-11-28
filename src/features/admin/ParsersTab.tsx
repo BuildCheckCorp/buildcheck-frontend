@@ -10,6 +10,7 @@ import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
 import { EmptyState, ErrorState, Pagination, SkeletonRows, Spinner } from "../../ui/States";
 import { showToast } from "../../ui/toast";
+import { CatalogImport } from "./CatalogImport";
 import { PriceImport } from "./PriceImport";
 import { RunBadge, RunErrorList } from "./RunParts";
 
@@ -79,6 +80,8 @@ export function ParsersTab() {
           </div>
         )}
       </section>
+
+      <CatalogImport dnsBusy={isActive(status.data?.find((s) => s.store === "dns")?.active_run)} />
 
       <PriceImport onOpenRun={setOpenRunId} />
 

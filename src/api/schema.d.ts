@@ -4,6 +4,30 @@
  */
 
 export interface paths {
+    "/api/admin/catalog/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Catalog
+         * @description Queue an import of new components from DNS into the catalogue.
+         *
+         *     The parser worker walks the DNS listings, adds the products the catalogue does not
+         *     have with their specs and DNS price, and records a run with trigger "catalog" in the
+         *     journal (added count, skipped products with the reason). Takes about an hour or two.
+         */
+        post: operations["import_catalog"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/parsers/run": {
         parameters: {
             query?: never;
@@ -912,7 +936,7 @@ export interface components {
              * Trigger
              * @enum {string}
              */
-            trigger: "schedule" | "manual" | "import";
+            trigger: "schedule" | "manual" | "import" | "catalog";
         };
         /** ParserRunOut */
         ParserRunOut: {
@@ -945,7 +969,7 @@ export interface components {
              * Trigger
              * @enum {string}
              */
-            trigger: "schedule" | "manual" | "import";
+            trigger: "schedule" | "manual" | "import" | "catalog";
         };
         /** ParserRunPage */
         ParserRunPage: {
@@ -1271,6 +1295,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    import_catalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParserRunOut"];
+                };
+            };
+        };
+    };
     run_parsers: {
         parameters: {
             query?: never;

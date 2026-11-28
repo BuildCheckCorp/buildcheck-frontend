@@ -82,6 +82,7 @@ export const RUN_TRIGGER_LABEL: Record<RunTrigger, string> = {
   schedule: "по расписанию",
   manual: "вручную",
   import: "из файла",
+  catalog: "импорт каталога",
 };
 
 /** The same as a phrase for the run detail subtitle. */
@@ -89,6 +90,7 @@ export const RUN_TRIGGER_PHRASE: Record<RunTrigger, string> = {
   schedule: "запущен по расписанию",
   manual: "запущен вручную",
   import: "загружен из файла",
+  catalog: "импорт каталога из DNS",
 };
 
 export const RUN_STATUS_LABEL: Record<RunStatus, string> = {

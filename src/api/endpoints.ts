@@ -76,6 +76,8 @@ export const api = {
   parserRuns: (query: RunsQuery, signal?: AbortSignal) =>
     request<ParserRunPage>("/admin/parsers/runs", { query, signal }),
   parserRun: (id: number, signal?: AbortSignal) => request<ParserRunDetail>(`/admin/parsers/runs/${id}`, { signal }),
+  /** Queue an import of new components from DNS into the catalogue (a run with trigger "catalog"). */
+  importCatalog: () => request<ParserRunOut>("/admin/catalog/import", { method: "POST" }),
   /** Upload a price list (CSV / YML feed) of one store; answers with the finished run and its problems. */
   importPrices: (store: S["Body_import_prices"]["store"], file: File) => {
     const body = new FormData();
