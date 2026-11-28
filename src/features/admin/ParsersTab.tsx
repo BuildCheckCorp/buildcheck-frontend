@@ -13,6 +13,7 @@ import { showToast } from "../../ui/toast";
 import { CatalogImport } from "./CatalogImport";
 import { PriceImport } from "./PriceImport";
 import { RunBadge, RunErrorList } from "./RunParts";
+import { RunReport } from "./RunReport";
 import { Snapshots } from "./Snapshots";
 
 const ACTIVE_POLL_MS = 2000;
@@ -284,6 +285,7 @@ function RunDetail({ id, onClose }: { id: number; onClose: () => void }) {
     refetchInterval: (query) => (isActive(query.state.data) ? ACTIVE_POLL_MS : false),
   });
   const run = detail.data;
+  const [showReport, setShowReport] = useState(false);
   return (
     <Dialog
       variant="wide"
@@ -320,6 +322,22 @@ function RunDetail({ id, onClose }: { id: number; onClose: () => void }) {
           </dl>
           <h3>{run.errors.length > 0 ? `Ошибки: ${countOf(run.errors_count, WORDS.error)}` : "Ошибок нет"}</h3>
           {run.errors.length > 0 ? <RunErrorList errors={run.errors} /> : null}
+          {run.trigger === "schedule" || run.trigger === "manual" ? (
+            <>
+              <div>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  aria-expanded={showReport}
+                  onClick={() => setShowReport((v) => !v)}
+                  data-testid="admin-run-report-toggle"
+                >
+                  {showReport ? "Скрыть подробный отчёт" : "Подробный отчёт"}
+                </button>
+              </div>
+              {showReport ? <RunReport runId={run.id} /> : null}
+            </>
+          ) : null}
         </div>
       )}
     </Dialog>

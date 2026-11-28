@@ -85,6 +85,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/parsers/runs/{run_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Parser Run Report
+         * @description Parts the run searched for in the store: found (price, product link) or not (search link).
+         */
+        get: operations["get_parser_run_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/parsers/snapshots": {
         parameters: {
             query?: never;
@@ -1007,6 +1027,28 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * ParserRunReport
+         * @description What a store update searched for and what it found.
+         *
+         *     Built from the search journal, which keeps only the latest search of each part: a part
+         *     searched again by a later run of the store is shown in that run's report instead.
+         */
+        ParserRunReport: {
+            /** Found Count */
+            found_count: number;
+            /** Items */
+            items: components["schemas"]["RunReportItem"][];
+            /** Not Found Count */
+            not_found_count: number;
+            /** Run Id */
+            run_id: number;
+            /**
+             * Store
+             * @enum {string}
+             */
+            store: "dns" | "citilink" | "regard";
+        };
         /** PriceLine */
         PriceLine: {
             /** @description Cheapest in-stock offer */
@@ -1180,6 +1222,44 @@ export interface components {
             } | null;
             /** Severity */
             severity?: ("error" | "warning") | null;
+        };
+        /**
+         * RunReportItem
+         * @description One catalogue part a run searched for in the store.
+         */
+        RunReportItem: {
+            /** Brand */
+            brand: string;
+            /** Category */
+            category: string;
+            /** Component Id */
+            component_id: number;
+            /** Found */
+            found: boolean;
+            /** In Stock */
+            in_stock: boolean | null;
+            /** Model */
+            model: string;
+            /**
+             * Offer Url
+             * @description Product page in the store, when found
+             */
+            offer_url: string | null;
+            /**
+             * Price
+             * @description The store's current real price, when found
+             */
+            price: string | null;
+            /**
+             * Search Url
+             * @description The store search the parser opened for this part
+             */
+            search_url: string;
+            /**
+             * Searched At
+             * Format: date-time
+             */
+            searched_at: string;
         };
         /** RunRequestIn */
         RunRequestIn: {
@@ -1479,6 +1559,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ParserRunDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_parser_run_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParserRunReport"];
                 };
             };
             /** @description Validation Error */
