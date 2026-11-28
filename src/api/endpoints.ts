@@ -95,6 +95,10 @@ export const api = {
   snapshotHtml: (id: string) => requestBlob(`/admin/parsers/snapshots/${encodeURIComponent(id)}/html`),
   deleteSnapshot: (id: string) =>
     request<void>(`/admin/parsers/snapshots/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  /** Delete every saved unexpected response. */
+  clearSnapshots: () => request<S["ClearedOut"]>("/admin/parsers/snapshots", { method: "DELETE" }),
+  /** Forget the search journal: the next runs search every part again (prices are kept). */
+  clearSearchJournal: () => request<S["ClearedOut"]>("/admin/parsers/searches", { method: "DELETE" }),
   rules: (signal?: AbortSignal) => request<RuleOut[]>("/admin/rules", { signal }),
   updateRule: (code: string, body: RuleUpdateIn) =>
     request<RuleOut>(`/admin/rules/${encodeURIComponent(code)}`, { method: "PATCH", body }),

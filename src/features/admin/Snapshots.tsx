@@ -53,6 +53,17 @@ export function Snapshots() {
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ["admin", "snapshots"] }),
   });
 
+  const clear = useMutation({
+    mutationFn: () => api.clearSnapshots(),
+    onSuccess: ({ deleted }) => showToast(`Список очищен: удалено ${formatNumber(deleted)}`, "ok"),
+    onError: (error) => showToast(errorMessage(error), "error"),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["admin", "snapshots"] }),
+  });
+
+  function confirmClear() {
+    if (window.confirm("Удалить все сохранённые неожиданные ответы магазинов?")) clear.mutate();
+  }
+
   async function download(s: SnapshotOut) {
     setDownloading(s.id);
     try {
@@ -68,6 +79,18 @@ export function Snapshots() {
     <section aria-labelledby="snapshots-title">
       <div className="page-head">
         <h2 id="snapshots-title">Неожиданные ответы магазинов</h2>
+        {list.data && list.data.length > 0 ? (
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={confirmClear}
+            disabled={clear.isPending}
+            data-testid="admin-snapshots-clear"
+          >
+            {clear.isPending ? <Spinner label="Очистка" /> : <Icon name="trash" />}
+            Очистить список
+          </button>
+        ) : null}
       </div>
       <p className="muted adm-snap-help">
         Когда магазин вместо страницы отдаёт «слишком много запросов», капчу, защиту от ботов, ошибку или

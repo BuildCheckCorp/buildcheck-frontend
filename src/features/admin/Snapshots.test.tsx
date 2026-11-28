@@ -81,4 +81,26 @@ describe("Snapshots", () => {
     await waitFor(() => expect(remove).toHaveBeenCalledWith(snap.id));
     await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
   });
+
+  it("clears the whole list after a confirmation", async () => {
+    const list = vi.spyOn(api, "snapshots").mockResolvedValue([snap]);
+    const clear = vi.spyOn(api, "clearSnapshots").mockResolvedValue({ deleted: 1 });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const user = userEvent.setup();
+    renderSnapshots();
+    const button = await screen.findByTestId("admin-snapshots-clear");
+    await user.click(button);
+    expect(clear).not.toHaveBeenCalled(); // cancelled
+    await user.click(button);
+    await waitFor(() => expect(clear).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    expect(confirm).toHaveBeenCalledTimes(2);
+  });
+
+  it("has no clear button for an empty list", async () => {
+    vi.spyOn(api, "snapshots").mockResolvedValue([]);
+    renderSnapshots();
+    await screen.findByText("Неожиданных ответов не было");
+    expect(screen.queryByTestId("admin-snapshots-clear")).toBeNull();
+  });
 });

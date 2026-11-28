@@ -105,6 +105,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/parsers/searches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Clear Search Journal
+         * @description Forget when each part was searched for (in one store, or in all of them): the next
+         *     runs search every part again, the ones the store did not have included, instead of
+         *     waiting a week for them. Prices are kept.
+         */
+        delete: operations["clear_search_journal"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/parsers/snapshots": {
         parameters: {
             query?: never;
@@ -121,7 +143,11 @@ export interface paths {
         get: operations["list_snapshots"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Clear Snapshots
+         * @description Delete every saved unexpected response.
+         */
+        delete: operations["clear_snapshots"];
         options?: never;
         head?: never;
         patch?: never;
@@ -776,6 +802,14 @@ export interface components {
             components_count: number;
             /** Name */
             name: string;
+        };
+        /**
+         * ClearedOut
+         * @description How many entries a "clear the list" request removed.
+         */
+        ClearedOut: {
+            /** Deleted */
+            deleted: number;
         };
         /** CompatOut */
         CompatOut: {
@@ -1603,6 +1637,37 @@ export interface operations {
             };
         };
     };
+    clear_search_journal: {
+        parameters: {
+            query?: {
+                store?: ("dns" | "citilink" | "regard") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_snapshots: {
         parameters: {
             query?: never;
@@ -1619,6 +1684,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SnapshotOut"][];
+                };
+            };
+        };
+    };
+    clear_snapshots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearedOut"];
                 };
             };
         };

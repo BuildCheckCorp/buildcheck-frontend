@@ -47,6 +47,18 @@ export function ParsersTab() {
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ["admin"] }),
   });
 
+  const clearJournal = useMutation({
+    mutationFn: () => api.clearSearchJournal(),
+    onSuccess: ({ deleted }) =>
+      showToast(`Журнал поиска очищен (${formatNumber(deleted)}): следующие обновления поищут все детали заново`, "ok"),
+    onError: (error) => showToast(errorMessage(error), "error"),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["admin"] }),
+  });
+
+  function confirmClearJournal() {
+    if (window.confirm("Очистить журнал поиска? Магазины заново поищут все детали, цены сохранятся.")) clearJournal.mutate();
+  }
+
   const allBusy = status.data ? STORES.every((s) => isActive(status.data.find((x) => x.store === s)?.active_run)) : false;
 
   return (
@@ -54,16 +66,29 @@ export function ParsersTab() {
       <section aria-labelledby="stores-title">
         <div className="page-head">
           <h2 id="stores-title">Магазины</h2>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => run.mutate(null)}
-            disabled={run.isPending || allBusy || !status.data}
-            data-testid="admin-run-all"
-          >
-            <Icon name="refresh" />
-            Обновить все
-          </button>
+          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="btn"
+              onClick={confirmClearJournal}
+              disabled={clearJournal.isPending}
+              title="Магазины заново поищут все детали, в том числе те, которых у них не нашлось (иначе их ищут раз в неделю). Цены сохраняются."
+              data-testid="admin-clear-searches"
+            >
+              {clearJournal.isPending ? <Spinner label="Очистка" /> : <Icon name="trash" />}
+              Очистить журнал поиска
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => run.mutate(null)}
+              disabled={run.isPending || allBusy || !status.data}
+              data-testid="admin-run-all"
+            >
+              <Icon name="refresh" />
+              Обновить все
+            </button>
+          </div>
         </div>
         {status.isLoading ? (
           <SkeletonRows rows={1} height={150} />
