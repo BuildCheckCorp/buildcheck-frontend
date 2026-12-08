@@ -9,12 +9,14 @@ import { useDraft } from "../../draft/draftStore";
 import { CATEGORIES, CATEGORY_LABEL, CATEGORY_LABEL_PLURAL, isCategory, STORE_LABEL, STORES } from "../../lib/catalog";
 import { countOf, formatMoney, WORDS } from "../../lib/format";
 import { useDebounced, useDocumentTitle } from "../../lib/hooks";
-import { allSpecs, formatFacetValue } from "../../lib/specs";
+import { toggleValue } from "../../lib/filters";
+import { allSpecs } from "../../lib/specs";
 import { Dialog } from "../../ui/Dialog";
 import { CategoryIcon, Icon } from "../../ui/Icon";
 import { KeySpecs, OfferCell, offerByStore } from "../../ui/Offer";
 import { EmptyState, ErrorState, Pagination, SkeletonRows, Spinner } from "../../ui/States";
 import "./catalog.css";
+import { FacetOption, PriceRange, SpecFacetGroups } from "./FilterControls";
 
 const PAGE_SIZE = 20;
 const SORTS: Record<ComponentSort, string> = {
@@ -286,35 +288,12 @@ interface FiltersProps {
 }
 
 function Filters({ category, facets, loading, error, onRetry, state, update, hasFilters, onReset }: FiltersProps) {
-  const [min, setMin] = useState(state.priceMin ? String(state.priceMin) : "");
-  const [max, setMax] = useState(state.priceMax ? String(state.priceMax) : "");
-  useEffect(() => {
-    setMin(state.priceMin ? String(state.priceMin) : "");
-    setMax(state.priceMax ? String(state.priceMax) : "");
-  }, [state.priceMin, state.priceMax]);
-
-  function applyPrice() {
-    const clean = (value: string) => {
-      const n = Math.trunc(Number(value.replace(/\s/g, "")));
-      return Number.isFinite(n) && n > 0 ? String(n) : undefined;
-    };
-    update({ price_min: clean(min), price_max: clean(max) });
-  }
-
   function toggle(key: "brand" | "spec", value: string) {
-    const current = key === "brand" ? state.brands : state.specs;
-    update({ [key]: current.includes(value) ? current.filter((v) => v !== value) : [...current, value] });
+    update({ [key]: toggleValue(key === "brand" ? state.brands : state.specs, value) });
   }
 
   return (
-    <form
-      className="panel cat-filters"
-      aria-label="Фильтры"
-      onSubmit={(e) => {
-        e.preventDefault();
-        applyPrice();
-      }}
-    >
+    <form className="panel cat-filters" aria-label="Фильтры" onSubmit={(e) => e.preventDefault()}>
       <div className="cat-filters-head">
         <h2>Фильтры</h2>
         {hasFilters ? (
@@ -335,35 +314,13 @@ function Filters({ category, facets, loading, error, onRetry, state, update, has
         Только в наличии
       </label>
 
-      <fieldset className="cat-group">
-        <legend>Цена, ₽</legend>
-        <div className="cat-price">
-          <input
-            className="input"
-            inputMode="numeric"
-            value={min}
-            onChange={(e) => setMin(e.target.value.replace(/[^\d]/g, ""))}
-            onBlur={applyPrice}
-            placeholder={facets?.price_min != null ? `от ${Math.floor(facets.price_min)}` : "от"}
-            aria-label="Цена от"
-            data-testid="catalog-price-min"
-          />
-          <span aria-hidden="true">–</span>
-          <input
-            className="input"
-            inputMode="numeric"
-            value={max}
-            onChange={(e) => setMax(e.target.value.replace(/[^\d]/g, ""))}
-            onBlur={applyPrice}
-            placeholder={facets?.price_max != null ? `до ${Math.ceil(facets.price_max)}` : "до"}
-            aria-label="Цена до"
-            data-testid="catalog-price-max"
-          />
-        </div>
-        <button type="submit" className="sr-only">
-          Применить цену
-        </button>
-      </fieldset>
+      <PriceRange
+        min={state.priceMin}
+        max={state.priceMax}
+        facets={facets}
+        onApply={(min, max) => update({ price_min: min?.toString(), price_max: max?.toString() })}
+        testIdPrefix="catalog"
+      />
 
       {loading ? (
         <SkeletonRows rows={5} height={18} />
@@ -387,41 +344,11 @@ function Filters({ category, facets, loading, error, onRetry, state, update, has
               </div>
             </fieldset>
           ) : null}
-          {facets.specs.map((facet) => (
-            <fieldset key={facet.key} className="cat-group">
-              <legend>{facet.label}</legend>
-              <div className="cat-options">
-                {facet.values.map((value) => {
-                  const token = `${facet.key}:${value}`;
-                  return (
-                    <FacetOption
-                      key={value}
-                      label={formatFacetValue(facet.key, value, category)}
-                      count={facet.counts[value]}
-                      checked={state.specs.includes(token)}
-                      onChange={() => toggle("spec", token)}
-                    />
-                  );
-                })}
-              </div>
-            </fieldset>
-          ))}
+          <SpecFacetGroups category={category} facets={facets.specs} selected={state.specs} onToggle={(token) => toggle("spec", token)} />
           {!category ? <p className="faint cat-hint">Выберите категорию, чтобы фильтровать по характеристикам.</p> : null}
         </>
       ) : null}
     </form>
-  );
-}
-
-/** A filter checkbox with the number of matching components in grey: "ASUS (50)". */
-function FacetOption({ label, count, checked, onChange }: { label: string; count: number | undefined; checked: boolean; onChange: () => void }) {
-  const empty = count === 0 && !checked;
-  return (
-    <label className={`check${empty ? " cat-opt-empty" : ""}`}>
-      <input type="checkbox" checked={checked} onChange={onChange} />
-      {label}
-      {count !== undefined ? <span className="cat-opt-count">({count})</span> : null}
-    </label>
   );
 }
 

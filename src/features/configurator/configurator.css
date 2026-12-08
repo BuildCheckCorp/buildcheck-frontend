@@ -711,6 +711,42 @@ button.issue:hover {
   color: var(--surface);
 }
 
+.picker-filters-head {
+  gap: 10px;
+}
+
+.picker-filters-head .badge {
+  margin-left: 2px;
+}
+
+.picker-filters-hint {
+  font-size: 0.93rem;
+}
+
+.picker-filters-chevron {
+  transition: transform 0.12s ease-out;
+}
+
+[aria-expanded="true"] > .picker-filters-chevron {
+  transform: rotate(180deg);
+}
+
+/* Price and characteristics: a compact grid of the catalogue filter groups. */
+.picker-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  align-items: start;
+  gap: 14px 18px;
+  padding: 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+}
+
+.picker-filters .cat-options {
+  max-height: 140px;
+}
+
 .picker-count {
   margin-bottom: 8px;
   font-size: 0.93rem;

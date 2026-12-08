@@ -74,15 +74,18 @@ src/
   api/                     generated schema, type aliases, fetch client, endpoints
   auth/AuthContext.tsx     session state: login, register, logout, session loss
   draft/                   the working build: pure logic (draft.ts) + localStorage store
-  lib/                     formatters (money, plurals, dates), spec labels, catalogue constants, hooks
+  lib/                     formatters (money, plurals, dates), spec labels, catalogue constants,
+                           filter helpers (filters.ts), safe external URLs (url.ts), hooks
   ui/                      own components: dialog/drawer, toasts, states, icons, offer cell
   layout/                  header, user menu, theme toggle, route guards, API-down screen
   features/
-    configurator/          slots, picker, compatibility panel, price table, live evaluation
-    catalog/               catalogue page, filters, detail drawer
+    configurator/          slots, picker with filters, compatibility panel, price table, live evaluation
+    catalog/               catalogue page, detail drawer; FilterControls.tsx (price range, spec
+                           facets) is shared with the configurator picker
     builds/                saved builds list, public build page
     auth/                  login, register, profile
-    admin/                 price updates and price import, compatibility rules
+    admin/                 price updates (store cards, run journal, run report), price import from
+                           a file, DNS catalogue import, unexpected store responses, compatibility rules
   pages/                   privacy policy, 404
   styles/app.css           design tokens (light/dark), base elements, shared primitives
   test/                    vitest setup and typed fixtures
@@ -96,6 +99,16 @@ Notes on behaviour:
   «Заменить» on one `ram`/`storage` line sends `replace_component_id`, so the candidate is
   checked in place of that line; «Выбрать» / «Добавить ещё» do not send it (the backend then
   adds the candidate to the existing lines of these categories).
+- Picker filters: search, «Только совместимые», «Только в наличии» and the brand chips go to
+  `/api/recommendations`. Price and characteristics live in the collapsible «Фильтры» block
+  (collapsed by default, so the Tab order search → toggles → results stays short). The
+  endpoint has no price or spec parameters, so while any of them is set the picker loads the
+  ranked candidates of the category in pages of 100 (at most 1000, with a note when the
+  category is bigger), filters them in the browser with the catalogue rules (`src/lib/filters.ts`:
+  values of one characteristic are OR, different characteristics are AND, a price range drops
+  parts without a price) and pages the result locally. Values, counts and the price
+  placeholders come from `GET /api/components/facets` with the same filters, as in the catalogue
+  (counts do not take compatibility into account).
 - When the backend answers "components not found" (`missing_component_ids`), those parts
   are removed from the draft automatically, a toast explains it, and the build is checked again.
 - A compatibility verdict is shown only when it was computed for exactly the current parts
@@ -156,6 +169,10 @@ Configurator:
 | `picker` | Picker drawer (`role="dialog"`) |
 | `picker-search` | Search input of the picker |
 | `picker-only-compatible`, `picker-in-stock` | Picker toggles |
+| `picker-filters-toggle` | «Фильтры» (price and characteristics); `aria-expanded`, shows the number of active filters |
+| `picker-filters`, `picker-price-min`, `picker-price-max`, `facet-{key}` | The opened filter block, price inputs, one characteristic group |
+| `picker-filters-reset` | «Сбросить» price and characteristics |
+| `picker-count`, `picker-truncated` | «Найдено: …» line; note that the filters covered only the first 1000 parts |
 | `picker-item-{componentId}` | Picker row, click selects; `data-compatible="true\|false"` |
 | `compat-status` | Status banner; `data-verdict="idle\|fresh\|checking\|failed"`; `data-compatible="true\|false"` only when the verdict is `fresh` |
 | `compat-retry` | «Повторить» after a failed check |
@@ -197,10 +214,14 @@ Other screens:
 | `shared-build-title` | Name of the build on `/b/:token` |
 | `copy-to-configurator` | «Скопировать в конфигуратор» |
 | `build-row-{id}` | Row in «Мои сборки» |
-| `catalog-category-{category}`, `catalog-search`, `catalog-sort`, `catalog-in-stock`, `catalog-price-min`, `catalog-price-max`, `catalog-total` | Catalogue controls |
+| `catalog-category-{category}`, `catalog-search`, `catalog-sort`, `catalog-in-stock`, `catalog-price-min`, `catalog-price-max`, `facet-{key}`, `catalog-total` | Catalogue controls |
 | `catalog-item-{componentId}`, `add-to-build-{componentId}`, `component-drawer` | Catalogue rows, «В сборку», detail drawer |
 | `admin-tab-prices`, `admin-tab-rules` | Admin tabs |
 | `admin-store-{store}`, `admin-run-all`, `admin-run-{store}`, `admin-runs`, `admin-runs-status`, `admin-run-detail` | Price updates |
+| `admin-run-report-toggle`, `admin-run-report`, `admin-run-report-filter` | «Подробный отчёт» of a run: found and missing parts |
+| `admin-clear-searches` | «Очистить журнал поиска» |
+| `catalog-import-start` | DNS catalogue import |
+| `admin-snapshots`, `admin-snapshots-clear`, `admin-snapshot-{id}`, `admin-snapshot-download-{id}`, `admin-snapshot-delete-{id}` | Unexpected store responses |
 | `import-store`, `import-file`, `import-submit`, `import-result` (`data-status="success\|partial\|failed"`), `import-updated`, `import-problems`, `import-show-all`, `import-error` | Price import from a file (`POST /api/admin/prices/import`, multipart) |
 | `admin-store-{store}-trigger` | How the last run of a store was started (по расписанию / вручную / из файла) |
 | `admin-rules`, `rule-{code}`, `rule-{code}-severity`, `rule-{code}-enabled`, `rule-{code}-reset`, `param-{code}-{param}` | Compatibility rules |
@@ -208,13 +229,25 @@ Other screens:
 
 ## Tests
 
-`npm test` runs:
+`npm test` runs 16 files, 153 tests (vitest + Testing Library, jsdom, API mocked with `vi.spyOn`):
 
-- `src/api/client.test.ts` — auth header, 401 → refresh → retry, single-flight refresh,
-  logout on a rejected refresh token, error messages, query strings, desktop base URL;
-- `src/draft/draft.test.ts` — add / replace / remove, quantity limits, persistence;
-- `src/lib/format.test.ts` — money, plural forms, relative dates, spec labels;
+- `src/api/client.test.ts` — auth header, multipart bodies, 401 → refresh → retry,
+  single-flight refresh, refresh races between tabs (Web Locks), logout on a rejected refresh
+  token, error messages, query strings, desktop base URL;
+- `src/auth/AuthContext.test.tsx` — logout / login / account switch made in another tab;
+- `src/draft/draft.test.ts` — add / replace / remove, quantity limits, saved builds, persistence;
+- `src/draft/draftStore.test.ts` — per-build draft contexts, two tabs, migration of the old key;
+- `src/lib/format.test.ts` — money, plural forms, relative dates, durations, spec labels;
+- `src/lib/filters.test.ts` — price parsing, spec and price matching of the picker filters;
+- `src/lib/url.test.tsx` — `safeHttpUrl()` and external links in the UI;
 - `ConfiguratorPage.test.tsx` — conflict marks from a mocked evaluate response,
-  highlighting, toast on a new conflict, error state;
+  highlighting, toast on a new conflict, missing parts, fresh/stale verdicts, saving,
+  `replace_component_id`, error state;
+- `Picker.test.tsx` — the «Фильтры» block: collapsed by default, filtering by a
+  characteristic and by price over the whole category, local paging, reset;
 - `PriceTable.test.tsx` — best price, stock states, totals, minimum total;
-- `RegisterPage.test.tsx` — consent is required, validation, server errors.
+- `CatalogPage.test.tsx` — price range and characteristics are sent to `/api/components`;
+- `RegisterPage.test.tsx` — consent is required, validation, server errors;
+- admin: `PriceImport`, `CatalogImport`, `RunReport`, `Snapshots`.
+
+CI (`.github/workflows/ci.yml`) runs `npm test`, `npm run build` and the Docker image build.
