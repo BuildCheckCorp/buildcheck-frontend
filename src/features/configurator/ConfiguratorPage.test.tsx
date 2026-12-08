@@ -289,7 +289,7 @@ describe("ConfiguratorPage", () => {
 
   it("tells the backend which line is replaced only for «Заменить» on a memory or storage line", async () => {
     vi.spyOn(api, "evaluate").mockResolvedValue(COMPATIBLE);
-    vi.spyOn(api, "facets").mockResolvedValue({ brands: [], price_min: null, price_max: null, specs: [] });
+    vi.spyOn(api, "facets").mockResolvedValue({ brands: [], brand_counts: {}, price_min: null, price_max: null, specs: [] });
     const recommend = vi.spyOn(api, "recommendations").mockResolvedValue({ items: [], total: 0, compatible_total: 0 });
     const user = userEvent.setup();
     renderApp(<ConfiguratorPage />);
