@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { api, type ComponentsQuery } from "../../api/endpoints";
+import { api, type ComponentsQuery, type FacetsQuery } from "../../api/endpoints";
 import type { Category, ComponentOut, ComponentSort, FacetsOut } from "../../api/types";
 import { addToDraft } from "../../draft/addToDraft";
 import { useDraft } from "../../draft/draftStore";
@@ -84,10 +84,21 @@ export function CatalogPage() {
     queryFn: ({ signal }) => api.categories(signal),
     staleTime: 5 * 60_000,
   });
+  const facetFilters: Omit<FacetsQuery, "category"> = {
+    q: state.q || undefined,
+    brand: state.brands.length ? state.brands : undefined,
+    price_min: state.priceMin,
+    price_max: state.priceMax,
+    in_stock: state.inStock || undefined,
+    spec: state.specs.length ? state.specs : undefined,
+  };
   const facets = useQuery({
-    queryKey: ["facets", state.category ?? "all"],
-    queryFn: ({ signal }) => api.facets(state.category, signal),
+    queryKey: ["facets", state.category ?? "all", facetFilters],
+    queryFn: ({ signal }) => api.facets(state.category, signal, facetFilters),
     staleTime: 5 * 60_000,
+    // keep the old counts on screen while new ones load, but never another category's values
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === (state.category ?? "all") ? previous : undefined,
   });
 
   const query: ComponentsQuery = {
@@ -365,10 +376,13 @@ function Filters({ category, facets, loading, error, onRetry, state, update, has
               <legend>Бренд</legend>
               <div className="cat-options">
                 {facets.brands.map((brand) => (
-                  <label key={brand} className="check">
-                    <input type="checkbox" checked={state.brands.includes(brand)} onChange={() => toggle("brand", brand)} />
-                    {brand}
-                  </label>
+                  <FacetOption
+                    key={brand}
+                    label={brand}
+                    count={facets.brand_counts[brand]}
+                    checked={state.brands.includes(brand)}
+                    onChange={() => toggle("brand", brand)}
+                  />
                 ))}
               </div>
             </fieldset>
@@ -380,10 +394,13 @@ function Filters({ category, facets, loading, error, onRetry, state, update, has
                 {facet.values.map((value) => {
                   const token = `${facet.key}:${value}`;
                   return (
-                    <label key={value} className="check">
-                      <input type="checkbox" checked={state.specs.includes(token)} onChange={() => toggle("spec", token)} />
-                      {formatFacetValue(facet.key, value, category)}
-                    </label>
+                    <FacetOption
+                      key={value}
+                      label={formatFacetValue(facet.key, value, category)}
+                      count={facet.counts[value]}
+                      checked={state.specs.includes(token)}
+                      onChange={() => toggle("spec", token)}
+                    />
                   );
                 })}
               </div>
@@ -393,6 +410,18 @@ function Filters({ category, facets, loading, error, onRetry, state, update, has
         </>
       ) : null}
     </form>
+  );
+}
+
+/** A filter checkbox with the number of matching components in grey: "ASUS (50)". */
+function FacetOption({ label, count, checked, onChange }: { label: string; count: number | undefined; checked: boolean; onChange: () => void }) {
+  const empty = count === 0 && !checked;
+  return (
+    <label className={`check${empty ? " cat-opt-empty" : ""}`}>
+      <input type="checkbox" checked={checked} onChange={onChange} />
+      {label}
+      {count !== undefined ? <span className="cat-opt-count">({count})</span> : null}
+    </label>
   );
 }
 

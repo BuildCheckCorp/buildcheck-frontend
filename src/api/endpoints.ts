@@ -32,6 +32,7 @@ import type {
 
 type S = components["schemas"];
 export type ComponentsQuery = NonNullable<operations["list_components"]["parameters"]["query"]>;
+export type FacetsQuery = NonNullable<operations["component_facets"]["parameters"]["query"]>;
 export type RunsQuery = NonNullable<operations["list_parser_runs"]["parameters"]["query"]>;
 
 export const api = {
@@ -48,8 +49,9 @@ export const api = {
   categories: (signal?: AbortSignal) => request<CategoryOut[]>("/categories", { signal }),
   components: (query: ComponentsQuery, signal?: AbortSignal) =>
     request<ComponentPage>("/components", { query, signal }),
-  facets: (category: Category | undefined, signal?: AbortSignal) =>
-    request<FacetsOut>("/components/facets", { query: { category }, signal }),
+  /** Filter values with counts; `filters` (the catalogue's current selection) narrows the counts. */
+  facets: (category: Category | undefined, signal?: AbortSignal, filters?: Omit<FacetsQuery, "category">) =>
+    request<FacetsOut>("/components/facets", { query: { ...filters, category }, signal }),
   component: (id: number, signal?: AbortSignal) => request<ComponentOut>(`/components/${id}`, { signal }),
 
   // configurator

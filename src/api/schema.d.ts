@@ -513,6 +513,9 @@ export interface paths {
         /**
          * Component Facets
          * @description Values available for the catalogue filters.
+         *
+         *     Takes the same filters as `/components`; the counts reflect them (each group ignores its own
+         *     selection), the values and the price range do not.
          */
         get: operations["component_facets"];
         put?: never;
@@ -887,6 +890,13 @@ export interface components {
         };
         /** FacetsOut */
         FacetsOut: {
+            /**
+             * Brand Counts
+             * @description Matching components per brand, other filters applied
+             */
+            brand_counts: {
+                [key: string]: number;
+            };
             /** Brands */
             brands: string[];
             /** Price Max */
@@ -1400,6 +1410,13 @@ export interface components {
         };
         /** SpecFacet */
         SpecFacet: {
+            /**
+             * Counts
+             * @description Matching components per value, other filters applied
+             */
+            counts: {
+                [key: string]: number;
+            };
             /** Key */
             key: string;
             /** Label */
@@ -2420,6 +2437,14 @@ export interface operations {
         parameters: {
             query?: {
                 category?: ("cpu" | "motherboard" | "ram" | "gpu" | "psu" | "case" | "cooler" | "storage") | null;
+                q?: string | null;
+                /** @description Repeatable */
+                brand?: string[] | null;
+                price_min?: number | null;
+                price_max?: number | null;
+                in_stock?: boolean;
+                /** @description Same format as in /components */
+                spec?: string[] | null;
             };
             header?: never;
             path?: never;

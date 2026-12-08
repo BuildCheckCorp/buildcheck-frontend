@@ -83,6 +83,16 @@
   margin: -2px;
 }
 
+.cat-opt-count {
+  color: var(--ink-3);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cat-opt-empty {
+  color: var(--ink-3);
+}
+
 .cat-price {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
